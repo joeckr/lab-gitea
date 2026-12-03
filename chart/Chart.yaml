@@ -2,5 +2,5 @@ apiVersion: v2
 name: lab-gitea
 description: Helm chart for Gitea on Talos Linux with restricted PSS, Longhorn, PostgreSQL, Traefik Gateway, and Zitadel OIDC
 type: application
-version: 0.2.1
-appVersion: "1.23.7-rootless"
+version: 0.1.0
+appVersion: "0.1.0"
