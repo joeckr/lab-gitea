@@ -109,7 +109,7 @@ Run tasks with `mise run <task>`:
 | `tofu-plan` | Plan OpenTofu changes for Proxmox LXC | `tofu -chdir=deploy/tofu/proxmox-lxc plan` |
 | `tofu-apply` | Apply OpenTofu configuration for Proxmox LXC | `tofu -chdir=deploy/tofu/proxmox-lxc apply` |
 | `tofu-destroy` | Destroy OpenTofu resources for Proxmox LXC | `tofu -chdir=deploy/tofu/proxmox-lxc destroy` |
-| `tofu-test` | One-command Proxmox LXC test deploy using `terraform.tfvars` & `~/.ssh/proxmox_lab` | `tofu init && tofu apply` |
+| `tofu-test` | One-command Proxmox LXC test deploy using `terraform.tfvars` & `~/.proxmox/.env`, `~/.ssh/proxmox_lab` | `tofu init && tofu apply` |
 | `tofu-test-d` | Destroy the Proxmox LXC created by `tofu-test` | `tofu destroy` |
 | `tofu-docs` | Regenerate OpenTofu module README with `terraform-docs` | `terraform-docs markdown table ... deploy/tofu/proxmox-lxc` |
 | `ansible-check` | Dry-run bundled Ansible playbook for Quadlet deployment | `ansible-playbook --check --diff -i deploy/tofu/proxmox-lxc/ansible/inventory.yml ...` |

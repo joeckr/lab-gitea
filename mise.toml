@@ -154,9 +154,22 @@ tofu -chdir=deploy/tofu/proxmox-lxc destroy
 """
 
 [tasks.tofu-test]
-description = "Test-deploy to Proxmox LXC using terraform.tfvars and ~/.ssh/proxmox_lab"
+description = "Test-deploy to Proxmox LXC using ~/.proxmox/.env, terraform.tfvars, and ~/.ssh/proxmox_lab"
 run = """
 set -euo pipefail
+PROXMOX_ENV="${PROXMOX_ENV_FILE:-$HOME/.proxmox/.env}"
+if [ -f "$PROXMOX_ENV" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$PROXMOX_ENV"
+  set +a
+fi
+
+if [ -z "${PROXMOX_VE_API_TOKEN:-}" ] && [ -z "${TF_VAR_proxmox_api_token:-}" ]; then
+  echo "PROXMOX_VE_API_TOKEN is not set. Add it to $PROXMOX_ENV or export it in your shell." >&2
+  exit 1
+fi
+
 TFVARS="deploy/tofu/proxmox-lxc/terraform.tfvars"
 if [ ! -f "$TFVARS" ]; then
   cp deploy/tofu/proxmox-lxc/terraform.tfvars.example "$TFVARS"
@@ -176,6 +189,20 @@ tofu -chdir=deploy/tofu/proxmox-lxc apply
 [tasks.tofu-test-d]
 description = "Destroy the Proxmox LXC created by tofu-test"
 run = """
+set -euo pipefail
+PROXMOX_ENV="${PROXMOX_ENV_FILE:-$HOME/.proxmox/.env}"
+if [ -f "$PROXMOX_ENV" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$PROXMOX_ENV"
+  set +a
+fi
+
+if [ -z "${PROXMOX_VE_API_TOKEN:-}" ] && [ -z "${TF_VAR_proxmox_api_token:-}" ]; then
+  echo "PROXMOX_VE_API_TOKEN is not set. Add it to $PROXMOX_ENV or export it in your shell." >&2
+  exit 1
+fi
+
 tofu -chdir=deploy/tofu/proxmox-lxc destroy
 """
 
