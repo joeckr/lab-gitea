@@ -40,7 +40,7 @@ See [`docs/gitops.md`](../../../docs/gitops.md) for complete Flux `Terraform` CR
 ## Requirements
 
 | Name | Version |
-| ---- | ------- |
+|------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.6.0 |
 | <a name="requirement_ansible"></a> [ansible](#requirement\_ansible) | ~> 1.3 |
 | <a name="requirement_proxmox"></a> [proxmox](#requirement\_proxmox) | ~> 0.78 |
@@ -48,7 +48,7 @@ See [`docs/gitops.md`](../../../docs/gitops.md) for complete Flux `Terraform` CR
 ## Providers
 
 | Name | Version |
-| ---- | ------- |
+|------|---------|
 | <a name="provider_ansible"></a> [ansible](#provider\_ansible) | 1.5.2 |
 | <a name="provider_proxmox"></a> [proxmox](#provider\_proxmox) | 0.125.0 |
 
@@ -59,14 +59,14 @@ No modules.
 ## Resources
 
 | Name | Type |
-| ---- | ---- |
+|------|------|
 | [ansible_playbook.gitea](https://registry.terraform.io/providers/ansible/ansible/latest/docs/resources/playbook) | resource |
 | [proxmox_virtual_environment_container.gitea](https://registry.terraform.io/providers/bpg/proxmox/latest/docs/resources/virtual_environment_container) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-| ---- | ----------- | ---- | ------- | :------: |
+|------|-------------|------|---------|:--------:|
 | <a name="input_ansible_host"></a> [ansible\_host](#input\_ansible\_host) | Optional override for Ansible target IP/hostname (defaults to the LXC eth0 IPv4 address) | `string` | `null` | no |
 | <a name="input_ansible_ssh_common_args"></a> [ansible\_ssh\_common\_args](#input\_ansible\_ssh\_common\_args) | Extra SSH flags passed to Ansible (defaults to accepting new host keys for ephemeral Flux runners) | `string` | `"-o StrictHostKeyChecking=accept-new"` | no |
 | <a name="input_ansible_ssh_private_key_file"></a> [ansible\_ssh\_private\_key\_file](#input\_ansible\_ssh\_private\_key\_file) | Path to the SSH private key used by Ansible (e.g. mounted from a Kubernetes Secret in Flux tofu-controller) | `string` | `null` | no |
@@ -102,7 +102,7 @@ No modules.
 ## Outputs
 
 | Name | Description |
-| ---- | ----------- |
+|------|-------------|
 | <a name="output_container_id"></a> [container\_id](#output\_container\_id) | Proxmox VE VMID of the provisioned LXC container |
 | <a name="output_hostname"></a> [hostname](#output\_hostname) | Configured hostname of the LXC container |
 | <a name="output_ipv4_addresses"></a> [ipv4\_addresses](#output\_ipv4\_addresses) | IPv4 addresses reported by the container network interfaces |
