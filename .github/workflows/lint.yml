@@ -14,13 +14,33 @@ jobs:
   actionlint:
     permissions:
       contents: read
-    uses: joeckr/ci-templates/.github/workflows/actionlint.yml@1c6283577ea8eabcda150cb4f2a9749b3c610b1d  # v1.24.1
+    uses: joeckr/ci-templates/.github/workflows/actionlint.yml@d8203e10dc3d152ab0757fb0c76df30aceab38fe  # v1.25.0
+  ansible-lint:
+    permissions:
+      contents: read
+    uses: joeckr/ci-templates/.github/workflows/ansible-lint.yml@d8203e10dc3d152ab0757fb0c76df30aceab38fe  # v1.25.0
+    with:
+      working-directory: 'deploy/tofu/proxmox-lxc/ansible'
+      playbooks: 'playbook.yml'
+      inventory: 'inventory.example.yml'
   commitlint:
     permissions:
       contents: read
       pull-requests: read  # required to fetch PR metadata
-    uses: joeckr/ci-templates/.github/workflows/commitlint.yml@1c6283577ea8eabcda150cb4f2a9749b3c610b1d  # v1.24.1
+    uses: joeckr/ci-templates/.github/workflows/commitlint.yml@d8203e10dc3d152ab0757fb0c76df30aceab38fe  # v1.25.0
+  opentofu-docs:
+    permissions:
+      contents: read
+    uses: joeckr/ci-templates/.github/workflows/opentofu-docs.yml@d8203e10dc3d152ab0757fb0c76df30aceab38fe  # v1.25.0
+    with:
+      working-dir: 'deploy/tofu/proxmox-lxc'
+  opentofu-lint:
+    permissions:
+      contents: read
+    uses: joeckr/ci-templates/.github/workflows/opentofu-lint.yml@d8203e10dc3d152ab0757fb0c76df30aceab38fe  # v1.25.0
+    with:
+      working-directory: 'deploy/tofu'
   shellcheck:
     permissions:
       contents: read
-    uses: joeckr/ci-templates/.github/workflows/shellcheck.yml@1c6283577ea8eabcda150cb4f2a9749b3c610b1d  # v1.24.1
+    uses: joeckr/ci-templates/.github/workflows/shellcheck.yml@d8203e10dc3d152ab0757fb0c76df30aceab38fe  # v1.25.0

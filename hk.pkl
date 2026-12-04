@@ -30,7 +30,34 @@ steps {
 
   ["helm-lint"] {
     glob = Regex(#"^.*(Chart\.yaml|values\.yaml|templates/.*\\.yaml)$"#)
-    check = "helm lint chart/"
+    check = "helm lint deploy/helm/"
+  }
+
+  ["tofu-fmt"] {
+    glob = Regex(#"^deploy/tofu/.*\.(tf|tofu)$"#)
+    check = "tofu fmt -check -diff -recursive deploy/tofu"
+    fix = "tofu fmt -recursive deploy/tofu"
+  }
+
+  ["tflint"] {
+    glob = Regex(#"^deploy/tofu/.*\.(tf|tofu)$"#)
+    check = "tflint --chdir=deploy/tofu/proxmox-lxc"
+  }
+
+  ["tofu-docs"] {
+    glob = Regex(#"^deploy/tofu/proxmox-lxc/.*\.(tf|tofu|md)$"#)
+    check = "terraform-docs markdown table --output-file README.md --output-mode inject --output-check deploy/tofu/proxmox-lxc"
+    fix = "terraform-docs markdown table --output-file README.md --output-mode inject deploy/tofu/proxmox-lxc"
+  }
+
+  ["ansible-lint"] {
+    glob = Regex(#"^deploy/tofu/proxmox-lxc/ansible/.*\.(yml|yaml)$"#)
+    check = "ansible-lint deploy/tofu/proxmox-lxc/ansible/playbook.yml"
+  }
+
+  ["trivy-config"] {
+    glob = Regex(#"^deploy/.*\.(tf|tofu|yml|yaml)$"#)
+    check = "trivy config --severity CRITICAL,HIGH --exit-code 1 deploy"
   }
 }
 

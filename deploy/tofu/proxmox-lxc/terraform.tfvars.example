@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (gitignored) and set your Proxmox endpoint.
+# Export your Proxmox API token before running OpenTofu:
+#   export PROXMOX_VE_API_TOKEN="terraform@pve!lab=<token-value>"
+
+proxmox_endpoint = "https://pve.example.com:8006/"
+proxmox_insecure = true
+node_name        = "pve"
+hostname         = "gitea"
+template_file_id = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
+datastore_id     = "local-lvm"
+network_bridge   = "vmbr0"
+ipv4_address     = "dhcp"
+
+# Local chart test defaults (for published OCI usage, set helm_chart_ref to oci://ghcr.io/joeckr/charts/lab-gitea)
+enable_ansible = true
+helm_chart_ref = "../../helm"
+publish_ports  = ["3000:3000", "2222:2222"]

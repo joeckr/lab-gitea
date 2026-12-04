@@ -1,6 +1,9 @@
 # Name of an existing Kubernetes Secret created at install time (never committed to git).
+# Set secretCreate: true with secretData only for local/dev testing or Quadlet; leave false for ESO/external secrets.
 # See scripts/create-secrets.sh for generating and applying this Secret.
+secretCreate: false
 existingSecret: "gitea-secrets"
+secretData: {}
 
 # Keys expected inside existingSecret. Override if using ExternalSecrets / SealedSecrets
 # with different key names.

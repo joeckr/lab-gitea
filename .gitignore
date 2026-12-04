@@ -27,3 +27,20 @@ Thumbs.db
 
 # Helm charts
 rendered.yaml
+
+# OpenTofu / Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+.terraformrc
+terraform.rc
+
+# Ansible
+deploy/tofu/proxmox-lxc/ansible/inventory.yml
+*.retry

@@ -19,6 +19,10 @@ spec:
       labels:
         {{- include "lab-gitea.labels" . | nindent 8 }}
         {{- include "lab-gitea.postgres.selectorLabels" . | nindent 8 }}
+      {{- if .Values.secretCreate }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+      {{- end }}
     spec:
       {{- with .Values.postgres.podSecurityContext }}
       securityContext:

@@ -20,6 +20,9 @@ spec:
         {{- include "lab-gitea.gitea.selectorLabels" . | nindent 8 }}
       annotations:
         checksum/init-config: {{ include (print $.Template.BasePath "/gitea-configmap.yaml") . | sha256sum }}
+        {{- if .Values.secretCreate }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
     spec:
       {{- with .Values.gitea.podSecurityContext }}
       securityContext:

@@ -3,6 +3,10 @@ betterleaks = "latest"
 "go:github.com/google/addlicense" = "v1.2.0"
 trivy = "v0.74.0"
 helm = "v3.14.0"
+opentofu = "latest"
+tflint = "latest"
+terraform-docs = "latest"
+"pipx:ansible-lint" = "latest"
 actionlint = "v1.7.1"
 shellcheck = "latest"
 zizmor = "latest"
@@ -36,7 +40,7 @@ fi
 """
 
 [tasks.compose]
-description = "Run Podman Compose for local lab"
+description = "Run Podman Compose for local Gitea + PostgreSQL lab"
 run = """
 podman compose up -d
 """
@@ -78,21 +82,21 @@ hk check --all
 description = "Lint Helm chart"
 depends = ["helm-d"]
 run = """
-helm lint chart/
+helm lint deploy/helm/
 """
 
 [tasks.helm-t]
 description = "Render Helm chart templates"
 depends = ["helm-d"]
 run = """
-helm template test chart/ > rendered.yaml
+helm template test deploy/helm/ > rendered.yaml
 """
 
 [tasks.helm-i]
 description = "Install Helm chart"
 depends = ["helm-d"]
 run = """
-helm install test chart/
+helm install test deploy/helm/
 """
 
 [tasks.helm-u]
@@ -104,17 +108,103 @@ helm uninstall test
 [tasks.helm-d]
 description = "Build Helm chart dependencies"
 run = """
-helm dependency build chart/
-"""
-
-[tasks.trivy-fs]
-description = "Run Trivy on the file system"
-run = """
-trivy fs .
+helm dependency build deploy/helm/
 """
 
 [tasks.secrets]
 description = "Generate and apply install-time Kubernetes Secret for Gitea"
 run = """
 ./scripts/create-secrets.sh
+"""
+
+[tasks.tofu-init]
+description = "Initialize OpenTofu for Proxmox LXC"
+run = """
+tofu -chdir=deploy/tofu/proxmox-lxc init
+"""
+
+[tasks.tofu-fmt]
+description = "Format OpenTofu files"
+run = """
+tofu -chdir=deploy/tofu/proxmox-lxc fmt -recursive
+"""
+
+[tasks.tofu-validate]
+description = "Validate OpenTofu configuration for Proxmox LXC"
+run = """
+tofu -chdir=deploy/tofu/proxmox-lxc validate
+"""
+
+[tasks.tofu-plan]
+description = "Plan OpenTofu changes for Proxmox LXC"
+run = """
+tofu -chdir=deploy/tofu/proxmox-lxc plan
+"""
+
+[tasks.tofu-apply]
+description = "Apply OpenTofu configuration for Proxmox LXC"
+run = """
+tofu -chdir=deploy/tofu/proxmox-lxc apply
+"""
+
+[tasks.tofu-destroy]
+description = "Destroy OpenTofu resources for Proxmox LXC"
+run = """
+tofu -chdir=deploy/tofu/proxmox-lxc destroy
+"""
+
+[tasks.tofu-test]
+description = "Test-deploy to Proxmox LXC using terraform.tfvars and ~/.ssh/proxmox_lab"
+run = """
+set -euo pipefail
+TFVARS="deploy/tofu/proxmox-lxc/terraform.tfvars"
+if [ ! -f "$TFVARS" ]; then
+  cp deploy/tofu/proxmox-lxc/terraform.tfvars.example "$TFVARS"
+  echo "Created $TFVARS — set proxmox_endpoint (and node_name/template_file_id if needed), then re-run 'mise run tofu-test'."
+  exit 1
+fi
+
+SSH_KEY="${PROXMOX_SSH_KEY:-$HOME/.ssh/proxmox_lab}"
+PUB_KEY="$(cat "${SSH_KEY}.pub")"
+export TF_VAR_ssh_public_keys='["'"$PUB_KEY"'"]'
+export TF_VAR_ansible_ssh_private_key_file="$SSH_KEY"
+
+tofu -chdir=deploy/tofu/proxmox-lxc init
+tofu -chdir=deploy/tofu/proxmox-lxc apply
+"""
+
+[tasks.tofu-test-d]
+description = "Destroy the Proxmox LXC created by tofu-test"
+run = """
+tofu -chdir=deploy/tofu/proxmox-lxc destroy
+"""
+
+[tasks.tofu-docs]
+description = "Regenerate OpenTofu module README documentation with terraform-docs"
+run = """
+terraform-docs markdown table --output-file README.md --output-mode inject deploy/tofu/proxmox-lxc
+"""
+
+[tasks.ansible-check]
+description = "Dry-run Ansible playbook to preview Quadlet deployment changes"
+run = """
+ansible-playbook --check --diff -i deploy/tofu/proxmox-lxc/ansible/inventory.yml deploy/tofu/proxmox-lxc/ansible/playbook.yml
+"""
+
+[tasks.ansible-deploy]
+description = "Run Ansible playbook to deploy Quadlet units"
+run = """
+ansible-playbook -i deploy/tofu/proxmox-lxc/ansible/inventory.yml deploy/tofu/proxmox-lxc/ansible/playbook.yml
+"""
+
+[tasks.trivy-config]
+description = "Scan deploy/ for IaC misconfigurations with Trivy"
+run = """
+trivy config --severity CRITICAL,HIGH --exit-code 1 deploy
+"""
+
+[tasks.trivy-fs]
+description = "Run Trivy on the file system"
+run = """
+trivy fs .
 """
