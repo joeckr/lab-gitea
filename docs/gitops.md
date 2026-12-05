@@ -26,8 +26,8 @@ Create `ExternalSecret` resources in your Flux cluster repo to materialize Kuber
 2. **SSH private key** (`gitea-ssh-key`) — contains key `id_ed25519` (mounted as a file into the `tofu-controller` runner pod).
 3. **Application secrets** (`gitea-secrets` / `gitea-tofu-secrets`) — contains keys matching `deploy/helm/values.yaml` `secretKeys`:
    - `db-password`, `secret-key`, `internal-token`, `jwt-secret`, `oidc-client-id`, `oidc-client-secret`.
-   - Used directly by Helm on Kubernetes via `existingSecret: gitea-secrets` (`secretCreate: false`).
-   - Passed to OpenTofu as a JSON-encoded map in key `app_secrets` so Ansible renders them into the Helm `Secret` (`secretCreate: true`, `secretData: ...`) inside `/etc/containers/systemd/gitea.yaml` (`0600`, `no_log: true`) consumed by Podman Quadlet `.kube`.
+   - Used directly by Helm on Kubernetes via `secret.existingSecret: gitea-secrets` (`secret.create: false`).
+   - Passed to OpenTofu as a JSON-encoded map in key `app_secrets` so Ansible renders them into the Helm `Secret` (`secret.create: true`, `secret.data: ...`) inside `/etc/containers/systemd/gitea.yaml` (`0600`, `no_log: true`) consumed by Podman Quadlet `.kube`.
 
 Example `ExternalSecret` for `app_secrets` (JSON map for `tofu-controller` `varsFrom`):
 
@@ -170,7 +170,7 @@ spec:
 
 ## 3. Reconciling Kubernetes via Flux `HelmRelease`
 
-For Kubernetes clusters, point a Flux `HelmRelease` at the published OCI chart from GHCR (built from `deploy/helm/`) and reference the ESO-managed `Secret` via `existingSecret`:
+For Kubernetes clusters, point a Flux `HelmRelease` at the published OCI chart from GHCR (built from `deploy/helm/`) and reference the ESO-managed `Secret` via `secret.existingSecret`:
 
 ```yaml
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -185,6 +185,7 @@ spec:
     name: lab-gitea
     namespace: flux-system
   values:
-    secretCreate: false
-    existingSecret: gitea-secrets
+    secret:
+      create: false
+      existingSecret: gitea-secrets
 ```

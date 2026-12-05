@@ -46,7 +46,7 @@
           ansible.builtin.copy:
             dest: "{{ helm_secret_values_file.path }}"
             mode: "0600"
-            content: "{{ {'secretCreate': true, 'secretData': resolved_app_secrets} | to_nice_yaml }}"
+            content: "{{ {'secret': {'create': true, 'existingSecret': '', 'data': resolved_app_secrets}} | to_nice_yaml }}"
           no_log: true
           when: resolved_app_secrets | length > 0
 
@@ -65,7 +65,7 @@
                 ) + (
                   ['-f', helm_secret_values_file.path]
                   if (resolved_app_secrets | length > 0)
-                  else ['--set', 'secretCreate=false']
+                  else ['--set', 'secret.create=false', '--set', 'secret.existingSecret=']
                 )
               }}
           register: helm_rendered

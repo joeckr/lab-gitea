@@ -20,7 +20,7 @@ spec:
         {{- include "lab-gitea.gitea.selectorLabels" . | nindent 8 }}
       annotations:
         checksum/init-config: {{ include (print $.Template.BasePath "/gitea-configmap.yaml") . | sha256sum }}
-        {{- if .Values.secretCreate }}
+        {{- if and .Values.secret.create (not .Values.secret.existingSecret) }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
         {{- end }}
     spec:
@@ -94,13 +94,13 @@ spec:
             - name: OIDC_CLIENT_ID
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.existingSecret | quote }}
+                  name: {{ include "lab-gitea.secretName" . | quote }}
                   key: {{ .Values.secretKeys.oidcClientId | quote }}
                   optional: {{ empty .Values.oidc.autoDiscoverUrl }}
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.existingSecret | quote }}
+                  name: {{ include "lab-gitea.secretName" . | quote }}
                   key: {{ .Values.secretKeys.oidcClientSecret | quote }}
                   optional: {{ empty .Values.oidc.autoDiscoverUrl }}
             {{- end }}

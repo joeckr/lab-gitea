@@ -101,9 +101,10 @@ helm upgrade --install gitea ./deploy/helm \
 
 | Parameter | Description | Default |
 |---|---|---|
-| `secretCreate` | Render an in-chart Secret from `secretData` (for local/Quadlet; keep `false` with ESO) | `false` |
-| `existingSecret` | Name of the Kubernetes Secret referenced by pods | `gitea-secrets` |
-| `secretKeys.*` | Key names expected inside `existingSecret` | `db-password`, `secret-key`, `internal-token`, `jwt-secret`, `oidc-client-id`, `oidc-client-secret` |
+| `secret.create` | Render an in-chart Secret from `secret.data` (for local/Quadlet; keep `false` with ESO) | `false` |
+| `secret.existingSecret` | Existing Kubernetes Secret name referenced by pods (defaults to `<gitea.name>-secrets`, i.e. `gitea-secrets`) | `""` |
+| `secret.data` | Key/value map rendered into `Secret.stringData` when `secret.create` is `true` and `secret.existingSecret` is empty | `{}` |
+| `secretKeys.*` | Key names expected inside the Gitea Secret | `db-password`, `secret-key`, `internal-token`, `jwt-secret`, `oidc-client-id`, `oidc-client-secret` |
 | `gitea.image` / `tag` | Gitea rootless container image | `docker.gitea.com/gitea:1.23.7-rootless` |
 | `gitea.domain` | Public domain name | `gitea.joeckr.dev` |
 | `gitea.rootUrl` | External base URL | `https://gitea.joeckr.dev/` |
