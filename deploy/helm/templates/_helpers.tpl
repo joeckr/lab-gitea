@@ -69,6 +69,17 @@ Database host:port helper
 {{- end }}
 
 {{/*
+Secret name helper (defaults to "<gitea.name>-secrets", overridden by secret.existingSecret)
+*/}}
+{{- define "lab-gitea.secretName" -}}
+{{- if .Values.secret.existingSecret -}}
+{{- .Values.secret.existingSecret -}}
+{{- else -}}
+{{- printf "%s-secrets" .Values.gitea.name -}}
+{{- end -}}
+{{- end }}
+
+{{/*
 Shared Gitea environment variables (used by both initContainer and main container)
 */}}
 {{- define "lab-gitea.gitea.env" -}}
@@ -112,24 +123,24 @@ Shared Gitea environment variables (used by both initContainer and main containe
 - name: GITEA__database__PASSWD
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.existingSecret | quote }}
+      name: {{ include "lab-gitea.secretName" . | quote }}
       key: {{ .Values.secretKeys.dbPassword | quote }}
 - name: GITEA__security__INSTALL_LOCK
   value: "true"
 - name: GITEA__security__SECRET_KEY
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.existingSecret | quote }}
+      name: {{ include "lab-gitea.secretName" . | quote }}
       key: {{ .Values.secretKeys.secretKey | quote }}
 - name: GITEA__security__INTERNAL_TOKEN
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.existingSecret | quote }}
+      name: {{ include "lab-gitea.secretName" . | quote }}
       key: {{ .Values.secretKeys.internalToken | quote }}
 - name: GITEA__oauth2__JWT_SECRET
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.existingSecret | quote }}
+      name: {{ include "lab-gitea.secretName" . | quote }}
       key: {{ .Values.secretKeys.jwtSecret | quote }}
 - name: GITEA__service__DISABLE_REGISTRATION
   value: {{ .Values.gitea.config.disableRegistration | quote }}

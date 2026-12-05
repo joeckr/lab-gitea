@@ -1,0 +1,165 @@
+- name: Deploy Gitea from Helm chart via Podman Quadlet (.kube)
+  hosts: lab_hosts
+  become: true
+
+  vars:
+    helm_chart_ref: "oci://ghcr.io/joeckr/charts/lab-gitea"
+    helm_chart_version: ""
+    quadlet_dest_dir: /etc/containers/systemd
+    service_name: gitea
+    publish_ports:
+      - "3000:3000"
+      - "2222:2222"
+    enable_auto_update: true
+    kube_manifest_dest: "{{ quadlet_dest_dir }}/{{ service_name }}.yaml"
+    kube_unit_dest: "{{ quadlet_dest_dir }}/{{ service_name }}.kube"
+    # Accepts either `publish_ports_json` (passed as a JSON list from OpenTofu)
+    # or a native `publish_ports` list (when running ansible-playbook directly).
+    resolved_publish_ports: >-
+      {{
+        (publish_ports_json | from_json)
+        if (publish_ports_json is defined and (publish_ports_json | string | length) > 0)
+        else (publish_ports | default(['3000:3000', '2222:2222']))
+      }}
+    # Accepts either `app_secrets_json` (passed as a JSON string from OpenTofu)
+    # or a native `app_secrets` dict (when running ansible-playbook directly).
+    resolved_app_secrets: >-
+      {{
+        (app_secrets_json | from_json)
+        if (app_secrets_json is defined and (app_secrets_json | string | length) > 0)
+        else (app_secrets | default({}))
+      }}
+
+  tasks:
+    - name: Render Helm chart on control node
+      delegate_to: localhost
+      become: false
+      block:
+        - name: Create temporary Helm values file for secrets
+          ansible.builtin.tempfile:
+            state: file
+            suffix: .yaml
+          register: helm_secret_values_file
+          when: resolved_app_secrets | length > 0
+
+        - name: Write Helm secret values to temporary file (0600)
+          ansible.builtin.copy:
+            dest: "{{ helm_secret_values_file.path }}"
+            mode: "0600"
+            content: "{{ {'secret': {'create': true, 'existingSecret': '', 'data': resolved_app_secrets}} | to_nice_yaml }}"
+          no_log: true
+          when: resolved_app_secrets | length > 0
+
+        - name: Render Kubernetes manifest from Helm chart
+          ansible.builtin.command:
+            argv: >-
+              {{
+                [
+                  'helm', 'template', service_name, helm_chart_ref,
+                  '--set', 'ingress.enabled=false',
+                  '--set', 'gateway.enabled=false'
+                ] + (
+                  ['--version', helm_chart_version]
+                  if (helm_chart_version is defined and (helm_chart_version | string | length) > 0)
+                  else []
+                ) + (
+                  ['-f', helm_secret_values_file.path]
+                  if (resolved_app_secrets | length > 0)
+                  else ['--set', 'secret.create=false', '--set', 'secret.existingSecret=']
+                )
+              }}
+          register: helm_rendered
+          changed_when: false
+          no_log: "{{ resolved_app_secrets | length > 0 }}"
+
+      always:
+        - name: Remove temporary Helm values file
+          ansible.builtin.file:
+            path: "{{ helm_secret_values_file.path }}"
+            state: absent
+          when:
+            - helm_secret_values_file is defined
+            - helm_secret_values_file.path is defined
+
+    - name: Update apt package cache on Debian-family hosts
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Install Podman
+      ansible.builtin.package:
+        name: podman
+        state: present
+
+    - name: Ensure Quadlet systemd directory exists
+      ansible.builtin.file:
+        path: "{{ quadlet_dest_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write rendered Kubernetes manifest for Quadlet (0600)
+      ansible.builtin.copy:
+        dest: "{{ kube_manifest_dest }}"
+        owner: root
+        group: root
+        mode: "0600"
+        content: "{{ helm_rendered.stdout }}\n"
+      no_log: true
+      notify: Reload systemd and restart service
+
+    - name: Write Quadlet .kube unit file
+      ansible.builtin.copy:
+        dest: "{{ kube_unit_dest }}"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description={{ service_name }} (Helm via Podman Quadlet)
+          After=network-online.target
+          Wants=network-online.target
+
+          [Kube]
+          Yaml={{ kube_manifest_dest }}
+          {% for port in resolved_publish_ports %}
+          PublishPort={{ port }}
+          {% endfor %}
+          AutoUpdate=registry
+
+          [Service]
+          Restart=always
+          TimeoutStartSec=120
+
+          [Install]
+          WantedBy=multi-user.target default.target
+      notify: Reload systemd and restart service
+
+    - name: Apply systemd reload/restart if manifest or unit changed
+      ansible.builtin.meta: flush_handlers
+
+    - name: Ensure Gitea service is running
+      ansible.builtin.systemd_service:
+        name: "{{ service_name }}"
+        state: started
+
+    - name: Enable Podman auto-update timer
+      ansible.builtin.systemd_service:
+        name: podman-auto-update.timer
+        enabled: true
+        state: started
+      when: enable_auto_update
+
+  handlers:
+    - name: Reload systemd and restart service
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+      listen: Reload systemd and restart service
+
+    - name: Restart Gitea service after systemd reload
+      ansible.builtin.systemd_service:
+        name: "{{ service_name }}"
+        state: restarted
+      listen: Reload systemd and restart service

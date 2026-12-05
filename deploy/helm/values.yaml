@@ -1,8 +1,13 @@
-# Name of an existing Kubernetes Secret created at install time (never committed to git).
+# Set secret.create: true with secret.data for chart-managed secrets (e.g. local/Quadlet),
+# or provide secret.existingSecret when managing secrets externally (e.g. External Secrets Operator).
+# Defaults to referencing/creating a Secret named "<gitea.name>-secrets" ("gitea-secrets").
 # See scripts/create-secrets.sh for generating and applying this Secret.
-existingSecret: "gitea-secrets"
+secret:
+  create: false
+  existingSecret: ""
+  data: {}
 
-# Keys expected inside existingSecret. Override if using ExternalSecrets / SealedSecrets
+# Keys expected inside the Gitea Secret. Override if using ExternalSecrets / SealedSecrets
 # with different key names.
 secretKeys:
   dbPassword: "db-password"  # betterleaks:allow
@@ -89,7 +94,7 @@ gitea:
 oidc:
   enabled: true
   name: "Zitadel"
-  # Full OIDC discovery URL (non-secret; client ID and secret live in existingSecret)
+  # Full OIDC discovery URL (non-secret; client ID and secret live in the Gitea Secret)
   autoDiscoverUrl: "https://zitadel.joeckr.dev/.well-known/openid-configuration"
   scopes: "openid email profile"
   groupClaimName: ""

@@ -1,0 +1,17 @@
+# Trivy configuration ignores for lab-gitea
+#
+# KSV-0014 (readOnlyRootFilesystem):
+#   - Gitea rootless containers (and init containers) write temporary/runtime files
+#     to /tmp alongside mounted /var/lib/gitea and /etc/gitea volumes.
+#   - joeckr/oci-postgres initializes PGDATA under /tmp/data and requires writable
+#     runtime paths during container startup.
+misconfigurations:
+  - id: KSV-0014
+    paths:
+      - helm/templates/deployment.yaml
+      - helm/templates/postgres-deployment.yaml
+      - deploy/helm/templates/deployment.yaml
+      - deploy/helm/templates/postgres-deployment.yaml
+    statement: >-
+      Gitea rootless and oci-postgres containers require a writable root filesystem
+      for temporary runtime files and PostgreSQL initialization.

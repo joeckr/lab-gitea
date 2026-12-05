@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "helm"
-    directory: "/chart"
+    directory: "/deploy/helm"
     schedule:
       interval: "weekly"
     cooldown:
@@ -12,6 +12,19 @@ updates:
       - "joeckr"
     commit-message:
       prefix: "fix"
+      include: "scope"
+  - package-ecosystem: "terraform"
+    directory: "/deploy/tofu/proxmox-lxc"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    assignees:
+      - "joeckr"
+    reviewers:
+      - "joeckr"
+    commit-message:
+      prefix: "chore"
       include: "scope"
   - package-ecosystem: "docker-compose"
     directory: "/"
