@@ -24,8 +24,8 @@ steps {
 
   ["addlicense"] {
     types = List("python", "go", "javascript", "rust")
-    check = "addlicense -check -c 'Joseph Christopher King' -l mit {{files}}"
-    fix = "addlicense -c 'Joseph Christopher King' -l mit -v {{files}}"
+    check = "addlicense -check -c 'Joseph Christopher King' -l apache {{files}}"
+    fix = "addlicense -c 'Joseph Christopher King' -l apache -v {{files}}"
   }
 
   ["helm-lint"] {
