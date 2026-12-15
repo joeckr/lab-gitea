@@ -97,7 +97,7 @@ helm uninstall gitea --namespace gitea
 
 ---
 
-## OpenTofu & Ansible Validation (`deploy/tofu/proxmox-lxc/`)
+## OpenTofu & Ansible Validation (`deploy/tofu/proxmox/lxc/` & `proxmox/oci/`)
 
 Before applying infrastructure changes to Proxmox VE, validate formatting, syntax, linting, documentation, and execution plans:
 

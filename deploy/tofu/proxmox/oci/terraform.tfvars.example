@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (gitignored) and set your Proxmox VE 9.1+ endpoint.
+# Export your Proxmox API token before running OpenTofu:
+#   export PROXMOX_VE_API_TOKEN='terraform@pve!lab=<token-value>'
+
+proxmox_endpoint      = "https://pve.example.com:8006/"
+proxmox_insecure      = true
+node_name             = "pve"
+hostname              = "gitea"
+oci_image_reference   = "docker.gitea.com/gitea:1.23.7-rootless"
+os_type               = "unmanaged"
+template_datastore_id = "local"
+datastore_id          = "local-lvm"
+network_bridge        = "vmbr0"
+# Proxmox VE 9.1+ `host_managed = true` lets the Proxmox host manage DHCP or static IPv4 directly
+ipv4_address = "dhcp"
+# ipv4_gateway = "192.168.1.1"

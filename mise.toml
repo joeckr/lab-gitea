@@ -15,6 +15,9 @@ pkl = "0.32.1"
 tombi = "1.5.5"
 yamllint = "1.38.0"
 
+[env]
+_.file = { path = "~/.mise/.env", redact = true }
+
 [tasks.install]
 description = "Install tools, hook up hooks, configure repo settings, and prepare environment"
 depends = ["repo-settings"]
@@ -118,110 +121,124 @@ run = """
 """
 
 [tasks.tofu-init]
-description = "Initialize OpenTofu for Proxmox LXC"
+description = "Initialize OpenTofu for a target (default: proxmox/lxc)"
+usage = 'arg "[target]" default="proxmox/lxc"'
 run = """
-tofu -chdir=deploy/tofu/proxmox-lxc init
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/lxc}}"
+tofu -chdir="deploy/tofu/$TARGET" init
 """
 
 [tasks.tofu-fmt]
-description = "Format OpenTofu files"
+description = "Format all OpenTofu files under deploy/tofu/"
 run = """
-tofu -chdir=deploy/tofu/proxmox-lxc fmt -recursive
+tofu fmt -recursive deploy/tofu
 """
 
 [tasks.tofu-validate]
-description = "Validate OpenTofu configuration for Proxmox LXC"
+description = "Validate OpenTofu config for a target (or all targets if omitted)"
+usage = 'arg "[target]"'
 run = """
-tofu -chdir=deploy/tofu/proxmox-lxc validate
+set -euo pipefail
+if [ -n "${usage_target:-}" ]; then
+  tofu -chdir="deploy/tofu/$usage_target" validate
+else
+  for dir in deploy/tofu/*/*; do
+    [ -d "$dir" ] && tofu -chdir="$dir" validate
+  done
+fi
 """
 
 [tasks.tofu-plan]
-description = "Plan OpenTofu changes for Proxmox LXC"
+description = "Plan OpenTofu changes for a target (default: proxmox/lxc)"
+usage = 'arg "[target]" default="proxmox/lxc"'
 run = """
-tofu -chdir=deploy/tofu/proxmox-lxc plan
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/lxc}}"
+tofu -chdir="deploy/tofu/$TARGET" plan
 """
 
 [tasks.tofu-apply]
-description = "Apply OpenTofu configuration for Proxmox LXC"
+description = "Apply OpenTofu config for a target (default: proxmox/lxc)"
+raw = true
+usage = 'arg "[target]" default="proxmox/lxc"'
 run = """
-tofu -chdir=deploy/tofu/proxmox-lxc apply
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/lxc}}"
+tofu -chdir="deploy/tofu/$TARGET" apply
 """
 
 [tasks.tofu-destroy]
-description = "Destroy OpenTofu resources for Proxmox LXC"
+description = "Destroy OpenTofu resources for a target (default: proxmox/lxc)"
+raw = true
+usage = 'arg "[target]" default="proxmox/lxc"'
 run = """
-tofu -chdir=deploy/tofu/proxmox-lxc destroy
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/lxc}}"
+tofu -chdir="deploy/tofu/$TARGET" destroy
 """
 
 [tasks.tofu-test]
-description = "Test-deploy to Proxmox LXC using ~/.proxmox/.env, terraform.tfvars, and ~/.ssh/proxmox_lab"
+description = "Test-deploy a target using terraform.tfvars and ~/.ssh/proxmox_lab (default: proxmox/lxc)"
+raw = true
+usage = 'arg "[target]" default="proxmox/lxc"'
 run = """
 set -euo pipefail
-PROXMOX_ENV="${PROXMOX_ENV_FILE:-$HOME/.proxmox/.env}"
-if [ -f "$PROXMOX_ENV" ]; then
-  set -a
-  # shellcheck disable=SC1090
-  . "$PROXMOX_ENV"
-  set +a
-fi
-
-if [ -z "${PROXMOX_VE_API_TOKEN:-}" ] && [ -z "${TF_VAR_proxmox_api_token:-}" ]; then
-  echo "PROXMOX_VE_API_TOKEN is not set. Add it to $PROXMOX_ENV or export it in your shell." >&2
-  exit 1
-fi
-
-TFVARS="deploy/tofu/proxmox-lxc/terraform.tfvars"
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/lxc}}"
+DIR="deploy/tofu/$TARGET"
+TFVARS="$DIR/terraform.tfvars"
 if [ ! -f "$TFVARS" ]; then
-  cp deploy/tofu/proxmox-lxc/terraform.tfvars.example "$TFVARS"
-  echo "Created $TFVARS — set proxmox_endpoint (and node_name/template_file_id if needed), then re-run 'mise run tofu-test'."
+  cp "$DIR/terraform.tfvars.example" "$TFVARS"
+  echo "Created $TFVARS — customize your environment values, then re-run 'mise run tofu-test $TARGET'."
   exit 1
 fi
 
 SSH_KEY="${PROXMOX_SSH_KEY:-$HOME/.ssh/proxmox_lab}"
-PUB_KEY="$(cat "${SSH_KEY}.pub")"
-export TF_VAR_ssh_public_keys='["'"$PUB_KEY"'"]'
-export TF_VAR_ansible_ssh_private_key_file="$SSH_KEY"
+if [ -f "${SSH_KEY}.pub" ]; then
+  PUB_KEY="$(cat "${SSH_KEY}.pub")"
+  export TF_VAR_ssh_public_keys='["'"$PUB_KEY"'"]'
+  export TF_VAR_ansible_ssh_private_key_file="$SSH_KEY"
+fi
 
-tofu -chdir=deploy/tofu/proxmox-lxc init
-tofu -chdir=deploy/tofu/proxmox-lxc apply
+tofu -chdir="$DIR" init
+tofu -chdir="$DIR" apply
 """
 
 [tasks.tofu-test-d]
-description = "Destroy the Proxmox LXC created by tofu-test"
+description = "Destroy the test deployment for a target (default: proxmox/lxc)"
+raw = true
+usage = 'arg "[target]" default="proxmox/lxc"'
 run = """
-set -euo pipefail
-PROXMOX_ENV="${PROXMOX_ENV_FILE:-$HOME/.proxmox/.env}"
-if [ -f "$PROXMOX_ENV" ]; then
-  set -a
-  # shellcheck disable=SC1090
-  . "$PROXMOX_ENV"
-  set +a
-fi
-
-if [ -z "${PROXMOX_VE_API_TOKEN:-}" ] && [ -z "${TF_VAR_proxmox_api_token:-}" ]; then
-  echo "PROXMOX_VE_API_TOKEN is not set. Add it to $PROXMOX_ENV or export it in your shell." >&2
-  exit 1
-fi
-
-tofu -chdir=deploy/tofu/proxmox-lxc destroy
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/lxc}}"
+tofu -chdir="deploy/tofu/$TARGET" destroy
 """
 
 [tasks.tofu-docs]
-description = "Regenerate OpenTofu module README documentation with terraform-docs"
+description = "Regenerate OpenTofu README docs for a target (or all targets if omitted)"
+usage = 'arg "[target]"'
 run = """
-terraform-docs markdown table --output-file README.md --output-mode inject deploy/tofu/proxmox-lxc
+set -euo pipefail
+if [ -n "${usage_target:-}" ]; then
+  terraform-docs markdown table --output-file README.md --output-mode inject "deploy/tofu/$usage_target"
+else
+  for dir in deploy/tofu/*/*; do
+    [ -d "$dir" ] && terraform-docs markdown table --output-file README.md --output-mode inject "$dir"
+  done
+fi
 """
 
 [tasks.ansible-check]
-description = "Dry-run Ansible playbook to preview Quadlet deployment changes"
+description = "Dry-run bundled Ansible playbook for a target (default: proxmox/lxc)"
+usage = 'arg "[target]" default="proxmox/lxc"'
 run = """
-ansible-playbook --check --diff -i deploy/tofu/proxmox-lxc/ansible/inventory.yml deploy/tofu/proxmox-lxc/ansible/playbook.yml
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/lxc}}"
+DIR="deploy/tofu/$TARGET/ansible"
+ansible-playbook --check --diff -i "$DIR/inventory.yml" "$DIR/playbook.yml"
 """
 
 [tasks.ansible-deploy]
-description = "Run Ansible playbook to deploy Quadlet units"
+description = "Run bundled Ansible playbook for a target (default: proxmox/lxc)"
+usage = 'arg "[target]" default="proxmox/lxc"'
 run = """
-ansible-playbook -i deploy/tofu/proxmox-lxc/ansible/inventory.yml deploy/tofu/proxmox-lxc/ansible/playbook.yml
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/lxc}}"
+DIR="deploy/tofu/$TARGET/ansible"
+ansible-playbook -i "$DIR/inventory.yml" "$DIR/playbook.yml"
 """
 
 [tasks.trivy-config]

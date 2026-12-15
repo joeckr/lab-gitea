@@ -14,7 +14,20 @@ updates:
       prefix: "fix"
       include: "scope"
   - package-ecosystem: "terraform"
-    directory: "/deploy/tofu/proxmox-lxc"
+    directory: "/deploy/tofu/proxmox/lxc"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    assignees:
+      - "joeckr"
+    reviewers:
+      - "joeckr"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+  - package-ecosystem: "terraform"
+    directory: "/deploy/tofu/proxmox/oci"
     schedule:
       interval: "weekly"
     cooldown:

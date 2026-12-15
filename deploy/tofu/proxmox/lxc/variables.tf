@@ -159,7 +159,7 @@ variable "ansible_ssh_common_args" {
 }
 
 variable "helm_chart_ref" {
-  description = "Helm chart OCI URL (e.g. oci://ghcr.io/joeckr/charts/lab-gitea) or local path (e.g. ../../helm)"
+  description = "Helm chart OCI URL (e.g. oci://ghcr.io/joeckr/charts/lab-gitea) or local path (e.g. ../../../helm)"
   type        = string
   default     = "oci://ghcr.io/joeckr/charts/lab-gitea"
 }

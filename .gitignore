@@ -42,5 +42,5 @@ override.tf.json
 terraform.rc
 
 # Ansible
-deploy/tofu/proxmox-lxc/ansible/inventory.yml
+deploy/tofu/**/ansible/inventory.yml
 *.retry

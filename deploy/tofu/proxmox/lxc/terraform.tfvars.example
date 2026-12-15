@@ -13,5 +13,5 @@ ipv4_address     = "dhcp"
 
 # Local chart test defaults (for published OCI usage, set helm_chart_ref to oci://ghcr.io/joeckr/charts/lab-gitea)
 enable_ansible = true
-helm_chart_ref = "../../helm"
+helm_chart_ref = "../../../helm"
 publish_ports  = ["3000:3000", "2222:2222"]

@@ -14,7 +14,7 @@ Designed to work both locally and under **Flux CD `tofu-controller`** with an An
 
 1. Copy the example variables file and fill in your environment values:
    ```sh
-   cp deploy/tofu/proxmox-lxc/terraform.tfvars.example deploy/tofu/proxmox-lxc/terraform.tfvars
+   cp deploy/tofu/proxmox/lxc/terraform.tfvars.example deploy/tofu/proxmox/lxc/terraform.tfvars
    ```
 2. Export your Proxmox VE API token:
    ```sh
@@ -34,7 +34,7 @@ Designed to work both locally and under **Flux CD `tofu-controller`** with an An
 
 ## GitOps (Flux CD `tofu-controller` + External Secrets)
 
-See [`docs/gitops.md`](../../../docs/gitops.md) for complete Flux `Terraform` CR, `HelmRelease`, and `ExternalSecret` examples.
+See [`docs/gitops.md`](../../../../docs/gitops.md) for complete Flux `Terraform` CR, `HelmRelease`, and `ExternalSecret` examples.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -77,7 +77,7 @@ No modules.
 | <a name="input_description"></a> [description](#input\_description) | Container description shown in Proxmox VE | `string` | `"Gitea LXC container managed by OpenTofu"` | no |
 | <a name="input_disk_size_gb"></a> [disk\_size\_gb](#input\_disk\_size\_gb) | Root filesystem size in GiB | `number` | `20` | no |
 | <a name="input_enable_ansible"></a> [enable\_ansible](#input\_enable\_ansible) | Run the Ansible playbook to render deploy/helm/ and deploy a Quadlet .kube unit after provisioning the LXC | `bool` | `true` | no |
-| <a name="input_helm_chart_ref"></a> [helm\_chart\_ref](#input\_helm\_chart\_ref) | Helm chart OCI URL (e.g. oci://ghcr.io/joeckr/charts/lab-gitea) or local path (e.g. ../../helm) | `string` | `"oci://ghcr.io/joeckr/charts/lab-gitea"` | no |
+| <a name="input_helm_chart_ref"></a> [helm\_chart\_ref](#input\_helm\_chart\_ref) | Helm chart OCI URL (e.g. oci://ghcr.io/joeckr/charts/lab-gitea) or local path (e.g. ../../../helm) | `string` | `"oci://ghcr.io/joeckr/charts/lab-gitea"` | no |
 | <a name="input_helm_chart_version"></a> [helm\_chart\_version](#input\_helm\_chart\_version) | Optional Helm chart version when using an OCI chart reference (e.g. 0.1.0) | `string` | `null` | no |
 | <a name="input_hostname"></a> [hostname](#input\_hostname) | Hostname for the LXC container | `string` | `"gitea"` | no |
 | <a name="input_ipv4_address"></a> [ipv4\_address](#input\_ipv4\_address) | IPv4 CIDR address (e.g. 192.168.1.50/24) or 'dhcp' | `string` | `"dhcp"` | no |

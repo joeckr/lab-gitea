@@ -41,18 +41,18 @@ steps {
 
   ["tflint"] {
     glob = Regex(#"^deploy/tofu/.*\.(tf|tofu)$"#)
-    check = "tflint --chdir=deploy/tofu/proxmox-lxc"
+    check = "for dir in deploy/tofu/*/*; do [ -d \"$dir\" ] && tflint --chdir=\"$dir\"; done"
   }
 
   ["tofu-docs"] {
-    glob = Regex(#"^deploy/tofu/proxmox-lxc/.*\.(tf|tofu|md)$"#)
-    check = "terraform-docs markdown table --output-file README.md --output-mode inject --output-check deploy/tofu/proxmox-lxc"
-    fix = "terraform-docs markdown table --output-file README.md --output-mode inject deploy/tofu/proxmox-lxc"
+    glob = Regex(#"^deploy/tofu/.*/.*\.(tf|tofu|md)$"#)
+    check = "for dir in deploy/tofu/*/*; do [ -d \"$dir\" ] && terraform-docs markdown table --output-file README.md --output-mode inject --output-check \"$dir\"; done"
+    fix = "for dir in deploy/tofu/*/*; do [ -d \"$dir\" ] && terraform-docs markdown table --output-file README.md --output-mode inject \"$dir\"; done"
   }
 
   ["ansible-lint"] {
-    glob = Regex(#"^deploy/tofu/proxmox-lxc/ansible/.*\.(yml|yaml)$"#)
-    check = "ansible-lint deploy/tofu/proxmox-lxc/ansible/playbook.yml"
+    glob = Regex(#"^deploy/tofu/.*/ansible/.*\.(yml|yaml)$"#)
+    check = "for pb in deploy/tofu/*/*/ansible/playbook.yml; do [ -f \"$pb\" ] && ansible-lint \"$pb\"; done"
   }
 
   ["trivy-config"] {

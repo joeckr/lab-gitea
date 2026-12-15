@@ -34,7 +34,7 @@ Under the Kubernetes **Pod Security Admission (PSA)** `restricted` profile and m
 
 ## Proxmox LXC Security Defaults
 
-The OpenTofu configuration in [`deploy/tofu/proxmox-lxc/`](../deploy/tofu/proxmox-lxc/) follows least-privilege defaults:
+The OpenTofu configurations in [`deploy/tofu/proxmox/lxc/`](../deploy/tofu/proxmox/lxc/) and [`deploy/tofu/proxmox/oci/`](../deploy/tofu/proxmox/oci/) follow least-privilege defaults:
 
 - **Unprivileged Containers**: `unprivileged = true` by default so container UIDs are mapped to unprivileged host UIDs.
 - **No Committed Credentials**: Authentication uses `PROXMOX_VE_API_TOKEN` or Flux `varsFrom` secrets rather than storing secrets in `*.tfvars` files (which are gitignored).
