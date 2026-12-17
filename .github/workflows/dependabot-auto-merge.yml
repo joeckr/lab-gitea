@@ -13,4 +13,4 @@ jobs:
       contents: write
       pull-requests: write
       checks: read
-    uses: joeckr/ci-templates/.github/workflows/dependabot-auto-merge.yml@d8203e10dc3d152ab0757fb0c76df30aceab38fe  # v1.25.0
+    uses: joeckr/ci-templates/.github/workflows/dependabot-auto-merge.yml@b7d7254b4894c0ab3673e08e565c84e393e00679  # v1.25.1
