@@ -135,6 +135,11 @@ For full cluster validation steps, see [Testing & Validation](testing.md).
 
 ## 3. Proxmox VE LXC via OpenTofu + Ansible + Quadlet `.kube`
 
+> [!WARNING]
+> **Proxmox LXC & OCI Deployments May Be Untested:**
+> - **Proxmox LXC (`deploy/tofu/proxmox/lxc/`)** renders `deploy/helm/` into a Podman Quadlet `.kube` unit inside an LXC. If changes are made to the Helm chart or if the chart is not designed specifically for Podman Quadlets, it may not work out of the box and may require some tweaking or corrections.
+> - **Proxmox Native OCI (`deploy/tofu/proxmox/oci/`)** relies on native OCI-to-LXC support newly released in Proxmox VE 9.1+. It is experimental, may be untested, and is not guaranteed to work — it is included for experimentation.
+
 Rather than maintaining a duplicate container definition, [`deploy/tofu/proxmox/lxc/ansible/playbook.yml`](../deploy/tofu/proxmox/lxc/ansible/playbook.yml) is bundled inside the OpenTofu module so the module can be published as a self-contained OCI artifact to GHCR (`oci://ghcr.io/joeckr/tofu/proxmox/lxc/lab-gitea`). It renders `helm_chart_ref` (either `oci://ghcr.io/joeckr/charts/lab-gitea` or `../../../helm` locally) on the control node (with `ingress.enabled=false` and `gateway.enabled=false`) and deploys it as a native **Podman Quadlet `.kube` unit** (`/etc/containers/systemd/gitea.kube` + `0600` `/etc/containers/systemd/gitea.yaml`) publishing HTTP (`3000:3000`) and SSH (`2222:2222`) by default.
 
 [`deploy/tofu/proxmox/lxc/`](../deploy/tofu/proxmox/lxc/) provisions the unprivileged Proxmox LXC (`2` vCPU, `2048 MiB` RAM, `1024 MiB` swap, `20 GiB` disk by default) and invokes the Ansible playbook automatically via the `ansible/ansible` provider:

@@ -2,8 +2,8 @@
 
 Self-contained, OCI-publishable OpenTofu module for running the **Gitea** container image (`docker.gitea.com/gitea:1.23.7-rootless`) directly as an unprivileged Proxmox VE 9.1+ LXC container using `proxmox_oci_image` and `proxmox_virtual_environment_container` via the [`bpg/proxmox`](https://registry.terraform.io/providers/bpg/proxmox/latest/docs) provider.
 
-> [!NOTE]
-> Native OCI-to-LXC support in Proxmox VE 9.1+ is still maturing. Unlike [`proxmox/lxc`](../lxc/), this experimental target runs only the single Gitea container image directly on Proxmox VE 9.1+ without Ansible, SSH, Podman Quadlets, or `deploy/helm/`. Configure SQLite or an external PostgreSQL database via `environment_variables` / `app_secrets`, or prefer [`proxmox/lxc`](../lxc/) for the full Gitea + PostgreSQL Podman Quadlet stack.
+> [!WARNING]
+> **Experimental / May Be Untested:** Native OCI-to-LXC is a new deployment capability released in Proxmox VE 9.1+ and is **not guaranteed to work** — this target is experimental, may be untested, and is included for experimentation. Unlike [`proxmox/lxc`](../lxc/), this experimental target runs only the single Gitea container image directly on Proxmox VE 9.1+ without Ansible, SSH, Podman Quadlets, or `deploy/helm/`. Configure SQLite or an external PostgreSQL database via `environment_variables` / `app_secrets`, or prefer [`proxmox/lxc`](../lxc/) for the full Gitea + PostgreSQL Podman Quadlet stack.
 
 ## Prerequisites
 

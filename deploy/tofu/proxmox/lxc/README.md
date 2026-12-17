@@ -4,6 +4,9 @@ Self-contained, OCI-publishable OpenTofu module for provisioning an unprivileged
 
 Designed to work both locally and under **Flux CD `tofu-controller`** with an Ansible + Helm runner image and **External Secrets Operator (ESO)**.
 
+> [!WARNING]
+> **May Be Untested:** Proxmox LXC deployments may be untested and are not guaranteed to work out of the box. This target renders the Helm chart into a Podman Quadlet `.kube` unit inside the LXC — if changes are made to `deploy/helm/` or if the chart is not designed specifically for Podman Quadlets, it may require some tweaking or corrections to work.
+
 ## Prerequisites
 
 - [OpenTofu](https://opentofu.org/) (`mise install` installs `opentofu` automatically)
