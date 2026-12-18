@@ -24,13 +24,40 @@ steps {
 
   ["addlicense"] {
     types = List("python", "go", "javascript", "rust")
-    check = "addlicense -check -c 'Joseph Christopher King' -l mit {{files}}"
-    fix = "addlicense -c 'Joseph Christopher King' -l mit -v {{files}}"
+    check = "addlicense -check -c 'Joseph Christopher King' -l apache {{files}}"
+    fix = "addlicense -c 'Joseph Christopher King' -l apache -v {{files}}"
   }
 
   ["helm-lint"] {
     glob = Regex(#"^.*(Chart\.yaml|values\.yaml|templates/.*\\.yaml)$"#)
-    check = "helm lint chart/"
+    check = "helm lint deploy/helm/"
+  }
+
+  ["tofu-fmt"] {
+    glob = Regex(#"^deploy/tofu/.*\.(tf|tofu)$"#)
+    check = "tofu fmt -check -diff -recursive deploy/tofu"
+    fix = "tofu fmt -recursive deploy/tofu"
+  }
+
+  ["tflint"] {
+    glob = Regex(#"^deploy/tofu/.*\.(tf|tofu)$"#)
+    check = "for dir in deploy/tofu/*/*; do [ -d \"$dir\" ] && tflint --chdir=\"$dir\"; done"
+  }
+
+  ["tofu-docs"] {
+    glob = Regex(#"^deploy/tofu/.*/.*\.(tf|tofu|md)$"#)
+    check = "for dir in deploy/tofu/*/*; do [ -d \"$dir\" ] && terraform-docs markdown table --output-file README.md --output-mode inject --output-check \"$dir\"; done"
+    fix = "for dir in deploy/tofu/*/*; do [ -d \"$dir\" ] && terraform-docs markdown table --output-file README.md --output-mode inject \"$dir\"; done"
+  }
+
+  ["ansible-lint"] {
+    glob = Regex(#"^deploy/tofu/.*/ansible/.*\.(yml|yaml)$"#)
+    check = "for pb in deploy/tofu/*/*/ansible/playbook.yml; do [ -f \"$pb\" ] && ansible-lint \"$pb\"; done"
+  }
+
+  ["trivy-config"] {
+    glob = Regex(#"^deploy/.*\.(tf|tofu|yml|yaml)$"#)
+    check = "trivy config --severity CRITICAL,HIGH --exit-code 1 deploy"
   }
 }
 

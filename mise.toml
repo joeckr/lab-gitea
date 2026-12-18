@@ -1,15 +1,22 @@
 [tools]
-betterleaks = "latest"
+betterleaks = "1.8.1"
 "go:github.com/google/addlicense" = "v1.2.0"
 trivy = "v0.74.0"
 helm = "v3.14.0"
+opentofu = "1.13.10"
+tflint = "0.66.0"
+terraform-docs = "0.20.0"
+"pipx:ansible-lint" = "26.11.1"
 actionlint = "v1.7.1"
-shellcheck = "latest"
-zizmor = "latest"
-hk = "latest"
-pkl = "latest"
-tombi = "latest"
-yamllint = "latest"
+shellcheck = "0.11.0"
+zizmor = "1.30.1"
+hk = "2.0.1"
+pkl = "0.32.1"
+tombi = "1.5.5"
+yamllint = "1.38.0"
+
+[env]
+_.file = { path = "~/.mise/.env", redact = true }
 
 [tasks.install]
 description = "Install tools, hook up hooks, configure repo settings, and prepare environment"
@@ -36,7 +43,7 @@ fi
 """
 
 [tasks.compose]
-description = "Run Podman Compose for local lab"
+description = "Run Podman Compose for local Gitea + PostgreSQL lab"
 run = """
 podman compose up -d
 """
@@ -49,8 +56,29 @@ podman compose down
 
 [tasks.play]
 description = "Run Podman Play for local helm chart testing"
-depends = ["helm-t"]
+depends = ["helm-d"]
 run = """
+set -euo pipefail
+DB_PASSWORD="${DB_PASSWORD:-$(openssl rand -hex 16)}"
+GITEA_SECRET_KEY="${GITEA_SECRET_KEY:-$(openssl rand -hex 32)}"
+GITEA_INTERNAL_TOKEN="${GITEA_INTERNAL_TOKEN:-$(openssl rand -hex 32)}"
+GITEA_JWT_SECRET="${GITEA_JWT_SECRET:-$(openssl rand -hex 32)}"
+helm template gitea deploy/helm/ --namespace gitea \
+  --set secret.create=true \
+  --set-string "secret.data.db-password=${DB_PASSWORD}" \
+  --set-string "secret.data.secret-key=${GITEA_SECRET_KEY}" \
+  --set-string "secret.data.internal-token=${GITEA_INTERNAL_TOKEN}" \
+  --set-string "secret.data.jwt-secret=${GITEA_JWT_SECRET}" \
+  --set postgres.workloadType=Deployment \
+  --set postgres.hostOverride=gitea-postgres-pod \
+  --set gateway.enabled=false \
+  --set ingress.enabled=false \
+  --set oidc.enabled=false \
+  > rendered.yaml
+# podman play kube does not create subPath dirs inside a volume
+podman volume create gitea-data >/dev/null 2>&1 || true
+podman run --rm -v gitea-data:/v --user 0:0 --entrypoint /bin/sh dhi.io/gitea:1.27.3-debian13 \
+  -c 'mkdir -p /v/data /v/config && chmod -R 0777 /v'
 podman play kube rendered.yaml --publish-all
 """
 
@@ -78,21 +106,21 @@ hk check --all
 description = "Lint Helm chart"
 depends = ["helm-d"]
 run = """
-helm lint chart/
+helm lint deploy/helm/
 """
 
 [tasks.helm-t]
 description = "Render Helm chart templates"
 depends = ["helm-d"]
 run = """
-helm template test chart/ > rendered.yaml
+helm template test deploy/helm/ > rendered.yaml
 """
 
 [tasks.helm-i]
 description = "Install Helm chart"
 depends = ["helm-d"]
 run = """
-helm install test chart/
+helm install test deploy/helm/
 """
 
 [tasks.helm-u]
@@ -104,17 +132,144 @@ helm uninstall test
 [tasks.helm-d]
 description = "Build Helm chart dependencies"
 run = """
-helm dependency build chart/
-"""
-
-[tasks.trivy-fs]
-description = "Run Trivy on the file system"
-run = """
-trivy fs .
+helm dependency build deploy/helm/
 """
 
 [tasks.secrets]
 description = "Generate and apply install-time Kubernetes Secret for Gitea"
 run = """
 ./scripts/create-secrets.sh
+"""
+
+[tasks.tofu-init]
+description = "Initialize OpenTofu for a target (default: proxmox/quadlets)"
+usage = 'arg "[target]" default="proxmox/quadlets"'
+run = """
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/quadlets}}"
+tofu -chdir="deploy/tofu/$TARGET" init
+"""
+
+[tasks.tofu-fmt]
+description = "Format all OpenTofu files under deploy/tofu/"
+run = """
+tofu fmt -recursive deploy/tofu
+"""
+
+[tasks.tofu-validate]
+description = "Validate OpenTofu config for a target (or all targets if omitted)"
+usage = 'arg "[target]"'
+run = """
+set -euo pipefail
+if [ -n "${usage_target:-}" ]; then
+  tofu -chdir="deploy/tofu/$usage_target" validate
+else
+  for dir in deploy/tofu/*/*; do
+    [ -d "$dir" ] && tofu -chdir="$dir" validate
+  done
+fi
+"""
+
+[tasks.tofu-plan]
+description = "Plan OpenTofu changes for a target (default: proxmox/quadlets)"
+usage = 'arg "[target]" default="proxmox/quadlets"'
+run = """
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/quadlets}}"
+tofu -chdir="deploy/tofu/$TARGET" plan
+"""
+
+[tasks.tofu-apply]
+description = "Apply OpenTofu config for a target (default: proxmox/quadlets)"
+raw = true
+usage = 'arg "[target]" default="proxmox/quadlets"'
+run = """
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/quadlets}}"
+tofu -chdir="deploy/tofu/$TARGET" apply
+"""
+
+[tasks.tofu-destroy]
+description = "Destroy OpenTofu resources for a target (default: proxmox/quadlets)"
+raw = true
+usage = 'arg "[target]" default="proxmox/quadlets"'
+run = """
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/quadlets}}"
+tofu -chdir="deploy/tofu/$TARGET" destroy
+"""
+
+[tasks.tofu-test]
+description = "Test-deploy a target using terraform.tfvars and ~/.ssh/proxmox_lab (default: proxmox/quadlets)"
+raw = true
+usage = 'arg "[target]" default="proxmox/quadlets"'
+run = """
+set -euo pipefail
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/quadlets}}"
+DIR="deploy/tofu/$TARGET"
+TFVARS="$DIR/terraform.tfvars"
+if [ ! -f "$TFVARS" ]; then
+  cp "$DIR/terraform.tfvars.example" "$TFVARS"
+  echo "Created $TFVARS — customize your environment values, then re-run 'mise run tofu-test $TARGET'."
+  exit 1
+fi
+
+SSH_KEY="${PROXMOX_SSH_KEY:-$HOME/.ssh/proxmox_lab}"
+if [ -f "${SSH_KEY}.pub" ]; then
+  PUB_KEY="$(cat "${SSH_KEY}.pub")"
+  export TF_VAR_ssh_public_keys='["'"$PUB_KEY"'"]'
+  export TF_VAR_ansible_ssh_private_key_file="$SSH_KEY"
+fi
+
+tofu -chdir="$DIR" init
+tofu -chdir="$DIR" apply
+"""
+
+[tasks.tofu-test-d]
+description = "Destroy the test deployment for a target (default: proxmox/quadlets)"
+raw = true
+usage = 'arg "[target]" default="proxmox/quadlets"'
+run = """
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/quadlets}}"
+tofu -chdir="deploy/tofu/$TARGET" destroy
+"""
+
+[tasks.tofu-docs]
+description = "Regenerate OpenTofu README docs for a target (or all targets if omitted)"
+usage = 'arg "[target]"'
+run = """
+set -euo pipefail
+if [ -n "${usage_target:-}" ]; then
+  terraform-docs markdown table --output-file README.md --output-mode inject "deploy/tofu/$usage_target"
+else
+  for dir in deploy/tofu/*/*; do
+    [ -d "$dir" ] && terraform-docs markdown table --output-file README.md --output-mode inject "$dir"
+  done
+fi
+"""
+
+[tasks.ansible-check]
+description = "Dry-run bundled Ansible playbook for a target (default: proxmox/quadlets)"
+usage = 'arg "[target]" default="proxmox/quadlets"'
+run = """
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/quadlets}}"
+DIR="deploy/tofu/$TARGET/ansible"
+ansible-playbook --check --diff -i "$DIR/inventory.yml" "$DIR/playbook.yml"
+"""
+
+[tasks.ansible-deploy]
+description = "Run bundled Ansible playbook for a target (default: proxmox/quadlets)"
+usage = 'arg "[target]" default="proxmox/quadlets"'
+run = """
+TARGET="${usage_target:-${TOFU_TARGET:-proxmox/quadlets}}"
+DIR="deploy/tofu/$TARGET/ansible"
+ansible-playbook -i "$DIR/inventory.yml" "$DIR/playbook.yml"
+"""
+
+[tasks.trivy-config]
+description = "Scan deploy/ for IaC misconfigurations with Trivy"
+run = """
+trivy config --severity CRITICAL,HIGH --exit-code 1 deploy
+"""
+
+[tasks.trivy-fs]
+description = "Run Trivy on the file system"
+run = """
+trivy fs .
 """

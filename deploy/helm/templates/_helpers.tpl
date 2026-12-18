@@ -17,12 +17,23 @@ app: {{ .Values.gitea.name }}
 {{- end }}
 
 {{/*
-PostgreSQL selector labels
+PostgreSQL subchart Service name (mirrors lab-postgres.fullname in joeckr/charts/postgres).
+Set postgres.hostOverride (e.g. "gitea-postgres-pod") when running under podman play kube / Quadlet,
+which ignores Kubernetes Services and registers pods as "<deployment-name>-pod".
 */}}
-{{- define "lab-gitea.postgres.selectorLabels" -}}
-app.kubernetes.io/name: {{ .Values.postgres.name }}
-app.kubernetes.io/instance: {{ .Release.Name }}
-app: {{ .Values.postgres.name }}
+{{- define "lab-gitea.postgresHost" -}}
+{{- if .Values.postgres.hostOverride -}}
+{{- .Values.postgres.hostOverride -}}
+{{- else if .Values.postgres.fullnameOverride -}}
+{{- .Values.postgres.fullnameOverride | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- $name := default "postgres" .Values.postgres.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
 {{- end }}
 
 {{/*
@@ -30,7 +41,7 @@ Database host:port helper
 */}}
 {{- define "lab-gitea.dbHost" -}}
 {{- if .Values.postgres.enabled -}}
-{{ .Values.postgres.name }}:{{ .Values.postgres.port }}
+{{ include "lab-gitea.postgresHost" . }}:{{ .Values.postgres.service.port }}
 {{- else -}}
 {{ .Values.externalPostgres.host }}:{{ .Values.externalPostgres.port }}
 {{- end -}}
@@ -38,7 +49,7 @@ Database host:port helper
 
 {{- define "lab-gitea.dbHostOnly" -}}
 {{- if .Values.postgres.enabled -}}
-{{ .Values.postgres.name }}
+{{ include "lab-gitea.postgresHost" . }}
 {{- else -}}
 {{ .Values.externalPostgres.host }}
 {{- end -}}
@@ -46,7 +57,7 @@ Database host:port helper
 
 {{- define "lab-gitea.dbPort" -}}
 {{- if .Values.postgres.enabled -}}
-{{ .Values.postgres.port }}
+{{ .Values.postgres.service.port }}
 {{- else -}}
 {{ .Values.externalPostgres.port }}
 {{- end -}}
@@ -54,7 +65,7 @@ Database host:port helper
 
 {{- define "lab-gitea.dbName" -}}
 {{- if .Values.postgres.enabled -}}
-{{ .Values.postgres.db }}
+{{ .Values.postgres.auth.database }}
 {{- else -}}
 {{ .Values.externalPostgres.db }}
 {{- end -}}
@@ -62,9 +73,20 @@ Database host:port helper
 
 {{- define "lab-gitea.dbUser" -}}
 {{- if .Values.postgres.enabled -}}
-{{ .Values.postgres.user }}
+{{ .Values.postgres.auth.username }}
 {{- else -}}
 {{ .Values.externalPostgres.user }}
+{{- end -}}
+{{- end }}
+
+{{/*
+Secret name helper (defaults to "<gitea.name>-secrets", overridden by secret.existingSecret)
+*/}}
+{{- define "lab-gitea.secretName" -}}
+{{- if .Values.secret.existingSecret -}}
+{{- .Values.secret.existingSecret -}}
+{{- else -}}
+{{- printf "%s-secrets" .Values.gitea.name -}}
 {{- end -}}
 {{- end }}
 
@@ -112,24 +134,24 @@ Shared Gitea environment variables (used by both initContainer and main containe
 - name: GITEA__database__PASSWD
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.existingSecret | quote }}
+      name: {{ include "lab-gitea.secretName" . | quote }}
       key: {{ .Values.secretKeys.dbPassword | quote }}
 - name: GITEA__security__INSTALL_LOCK
   value: "true"
 - name: GITEA__security__SECRET_KEY
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.existingSecret | quote }}
+      name: {{ include "lab-gitea.secretName" . | quote }}
       key: {{ .Values.secretKeys.secretKey | quote }}
 - name: GITEA__security__INTERNAL_TOKEN
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.existingSecret | quote }}
+      name: {{ include "lab-gitea.secretName" . | quote }}
       key: {{ .Values.secretKeys.internalToken | quote }}
 - name: GITEA__oauth2__JWT_SECRET
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.existingSecret | quote }}
+      name: {{ include "lab-gitea.secretName" . | quote }}
       key: {{ .Values.secretKeys.jwtSecret | quote }}
 - name: GITEA__service__DISABLE_REGISTRATION
   value: {{ .Values.gitea.config.disableRegistration | quote }}

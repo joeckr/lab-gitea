@@ -1,6 +1,11 @@
 apiVersion: v2
-name: lab-gitea
+name: gitea
 description: Helm chart for Gitea on Talos Linux with restricted PSS, Longhorn, PostgreSQL, Traefik Gateway, and Zitadel OIDC
 type: application
 version: 0.1.0
 appVersion: "0.1.0"
+dependencies:
+  - name: postgres
+    version: "0.1.0"
+    repository: "oci://ghcr.io/joeckr/charts"
+    condition: postgres.enabled

@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.gitea.name }}-data
+  labels:
+    {{- include "lab-gitea.labels" . | nindent 4 }}
+    {{- include "lab-gitea.gitea.selectorLabels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.gitea.storage.accessMode }}
+  resources:
+    requests:
+      storage: {{ .Values.gitea.storage.size }}
+  {{- if .Values.gitea.storage.storageClass }}
+  storageClassName: {{ .Values.gitea.storage.storageClass | quote }}
+  {{- end }}

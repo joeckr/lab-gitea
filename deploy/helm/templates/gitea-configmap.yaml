@@ -7,8 +7,8 @@ metadata:
     {{- include "lab-gitea.gitea.selectorLabels" . | nindent 4 }}
 data:
   init-gitea.sh: |
-    #!/bin/sh
-    set -eu
+    #!/bin/bash
+    set -euo pipefail
 
     echo "[init-gitea] Generating /etc/gitea/app.ini from environment..."
     environment-to-ini --config /etc/gitea/app.ini
@@ -42,8 +42,13 @@ data:
         set -- "$@" --skip-local-2fa
       fi
 
-      EXISTING_ID=$(gitea --config /etc/gitea/app.ini admin auth list \
-        | awk -F '\t' -v name="${OIDC_NAME}" 'NR>1 && $2 == name { print $1; exit }')
+      EXISTING_ID=""
+      while IFS=$'\t' read -r auth_id auth_name _; do
+        if [ "${auth_name}" = "${OIDC_NAME}" ]; then
+          EXISTING_ID="${auth_id}"
+          break
+        fi
+      done < <(gitea --config /etc/gitea/app.ini admin auth list | tail -n +2)
 
       if [ -n "${EXISTING_ID}" ]; then
         echo "[init-gitea] Updating existing OIDC source (id=${EXISTING_ID})..."

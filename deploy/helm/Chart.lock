@@ -1,0 +1,6 @@
+dependencies:
+- name: postgres
+  repository: oci://ghcr.io/joeckr/charts
+  version: 0.1.0
+digest: sha256:201174ee8f7d9ad4d6efe2f5d3a144899aed3bb9ed076352213d4d243a7c27b7
+generated: "2026-12-18T07:13:44.502084-05:00"

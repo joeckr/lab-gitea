@@ -1,6 +1,7 @@
 .git
 .github
-chart
+deploy
+docs
 rendered.yaml
 *.log
 .DS_Store

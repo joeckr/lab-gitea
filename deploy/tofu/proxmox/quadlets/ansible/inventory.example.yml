@@ -1,0 +1,10 @@
+# Copy to inventory.yml (gitignored) and set your target host IP/hostname
+# (e.g. from `mise run tofu-apply` outputs).
+all:
+  children:
+    lab_hosts:
+      hosts:
+        gitea:
+          ansible_host: 192.168.1.50
+          ansible_user: root
+          # ansible_ssh_private_key_file: ~/.ssh/id_ed25519

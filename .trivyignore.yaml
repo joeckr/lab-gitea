@@ -1,0 +1,13 @@
+# Trivy configuration ignores for lab-gitea
+#
+# KSV-0014 (readOnlyRootFilesystem):
+#   - Gitea rootless containers (and init containers) write temporary/runtime files
+#     to /tmp alongside mounted /var/lib/gitea and /etc/gitea volumes.
+misconfigurations:
+  - id: KSV-0014
+    paths:
+      - helm/templates/deployment.yaml
+      - deploy/helm/templates/deployment.yaml
+    statement: >-
+      Gitea rootless containers require a writable root filesystem
+      for temporary runtime files.
