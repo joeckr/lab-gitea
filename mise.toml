@@ -75,6 +75,10 @@ helm template gitea deploy/helm/ --namespace gitea \
   --set ingress.enabled=false \
   --set oidc.enabled=false \
   > rendered.yaml
+# podman play kube does not create subPath dirs inside a volume
+podman volume create gitea-data >/dev/null 2>&1 || true
+podman run --rm -v gitea-data:/v --user 0:0 --entrypoint /bin/sh dhi.io/gitea:1.27.3-debian13 \
+  -c 'mkdir -p /v/data /v/config && chmod -R 0777 /v'
 podman play kube rendered.yaml --publish-all
 """
 
