@@ -3,7 +3,7 @@
 `lab-gitea` is designed so **Flux CD** acts as the single GitOps operator for both deployment targets:
 
 - **Kubernetes (`deploy/helm/`)** — Reconciled via Flux `HelmRelease` from `oci://ghcr.io/joeckr/charts/lab-gitea`.
-- **Proxmox VE LXC (`deploy/tofu/proxmox/lxc/` with bundled `ansible/` rendering `helm_chart_ref` to a Quadlet `.kube` unit)** — Published as an OCI module artifact to GHCR (`oci://ghcr.io/joeckr/tofu/proxmox/lxc/lab-gitea`) and reconciled via Flux [`tofu-controller`](https://github.com/flux-iac/tofu-controller) using an Ansible + Helm `tf-runner` image. (An experimental Proxmox VE 9.1+ native OCI target is also available at `deploy/tofu/proxmox/oci/` / `oci://ghcr.io/joeckr/tofu/proxmox/oci/lab-gitea`.)
+- **Proxmox VE LXC (`deploy/tofu/proxmox/quadlets/` with bundled `ansible/` rendering `helm_chart_ref` to a Quadlet `.kube` unit)** — Published as an OCI module artifact to GHCR (`oci://ghcr.io/joeckr/tofu/proxmox/quadlets/lab-gitea`) and reconciled via Flux [`tofu-controller`](https://github.com/flux-iac/tofu-controller) using an Ansible + Helm `tf-runner` image. (An experimental Proxmox VE 9.1+ native OCI target is also available at `deploy/tofu/proxmox/oci/` / `oci://ghcr.io/joeckr/tofu/proxmox/oci/lab-gitea`.)
 - **Secrets (Both Targets)** — Synced from your secret store into Kubernetes `Secret` objects by **External Secrets Operator (ESO)** and injected into Helm and OpenTofu/Ansible without committing credentials to Git.
 
 ```text
@@ -87,18 +87,18 @@ spec:
 
 ## 2. Reconciling Proxmox LXC + Quadlet via Flux `tofu-controller`
 
-Point a Flux `Terraform` custom resource at `./deploy/tofu/proxmox/lxc` using an Ansible-enabled `tf-runner` image:
+Point a Flux `Terraform` custom resource at `./deploy/tofu/proxmox/quadlets` using an Ansible-enabled `tf-runner` image:
 
 ```yaml
 apiVersion: infra.contrib.fluxcd.io/v1alpha2
 kind: Terraform
 metadata:
-  name: gitea-lxc
+  name: gitea-quadlets
   namespace: flux-system
 spec:
   interval: 15m
   approvePlan: auto
-  path: ./deploy/tofu/proxmox/lxc
+  path: ./deploy/tofu/proxmox/quadlets
   sourceRef:
     kind: GitRepository
     name: lab-gitea

@@ -13,19 +13,19 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: joeckr/ci-templates/.github/workflows/push-helm-ghcr.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/push-helm-ghcr.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
     with:
       charts-dir: 'deploy/helm'
       dry-run: true
-  tofu-proxmox-lxc:
+  tofu-proxmox-quadlets:
     permissions:
       contents: read
       packages: write
-    uses: joeckr/ci-templates/.github/workflows/push-tofu-ghcr.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/push-tofu-ghcr.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
     with:
       platform: 'proxmox'
-      subpath: 'lxc'
-      module-path: 'deploy/tofu/proxmox/lxc'
+      subpath: 'quadlets'
+      module-path: 'deploy/tofu/proxmox/quadlets'
       module-name: 'lab-gitea'
       oras-version: '1.4.0'
       dry-run: true
@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: joeckr/ci-templates/.github/workflows/push-tofu-ghcr.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/push-tofu-ghcr.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
     with:
       platform: 'proxmox'
       subpath: 'oci'
@@ -44,7 +44,7 @@ jobs:
   release:
     permissions:
       contents: write
-    uses: joeckr/ci-templates/.github/workflows/semantic.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/semantic.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
     with:
       chart-path: 'deploy/helm'
       dry-run: true

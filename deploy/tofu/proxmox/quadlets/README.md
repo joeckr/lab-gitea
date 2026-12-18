@@ -1,4 +1,4 @@
-# Proxmox LXC (OpenTofu + Ansible)
+# Proxmox Quadlets (OpenTofu + Ansible)
 
 Self-contained, OCI-publishable OpenTofu module for provisioning an unprivileged Proxmox VE LXC container for **Gitea** using the [`bpg/proxmox`](https://registry.terraform.io/providers/bpg/proxmox/latest/docs) provider and configuring it via the [`ansible/ansible`](https://registry.terraform.io/providers/ansible/ansible/latest/docs) provider, which renders the `lab-gitea` Helm chart (`helm_chart_ref`) into a Podman Quadlet `.kube` unit via [`ansible/playbook.yml`](ansible/playbook.yml).
 
@@ -17,7 +17,7 @@ Designed to work both locally and under **Flux CD `tofu-controller`** with an An
 
 1. Copy the example variables file and fill in your environment values:
    ```sh
-   cp deploy/tofu/proxmox/lxc/terraform.tfvars.example deploy/tofu/proxmox/lxc/terraform.tfvars
+   cp deploy/tofu/proxmox/quadlets/terraform.tfvars.example deploy/tofu/proxmox/quadlets/terraform.tfvars
    ```
 2. Export your Proxmox VE API token:
    ```sh

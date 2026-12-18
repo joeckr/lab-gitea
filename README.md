@@ -7,13 +7,13 @@ Source-of-truth Helm chart and multi-target deployment configuration for running
 ## Features
 
 - **Multi-Target Deployments (`deploy/`)**:
-  - **Helm Chart (`deploy/helm/`)**: Single source of truth for Gitea + [`joeckr/oci-postgres`](https://github.com/joeckr/oci-postgres) — deploys directly to Kubernetes with PSS `restricted` defaults, Longhorn `ReadWriteOnce` storage, Gateway API `HTTPRoute` (Traefik + Cloudflare Tunnel), and idempotent Zitadel OIDC startup reconciliation; also renders into a Podman Quadlet `.kube` manifest for LXC/VM hosts.
+  - **Helm Chart (`deploy/helm/`)**: Single source of truth for Gitea + `oci://ghcr.io/joeckr/charts/postgres` (DHI PostgreSQL `dhi.io/postgres:18.7-debian13`) — deploys directly to Kubernetes with PSS `restricted` defaults, Longhorn `ReadWriteOnce` storage, Gateway API `HTTPRoute` (Traefik + Cloudflare Tunnel), and idempotent Zitadel OIDC startup reconciliation; also renders into a Podman Quadlet `.kube` manifest for LXC/VM hosts.
   - **OpenTofu (`deploy/tofu/{env}/{target}/`)**: Self-contained, OCI-publishable modules for Proxmox VE:
-    - `deploy/tofu/proxmox/lxc/` — Unprivileged Proxmox VE LXC (`bpg/proxmox` + bundled Ansible rendering `helm_chart_ref` into a Podman Quadlet `.kube` unit publishing HTTP `3000` and SSH `2222`).
+    - `deploy/tofu/proxmox/quadlets/` — Unprivileged Proxmox VE LXC (`bpg/proxmox` + bundled Ansible rendering `helm_chart_ref` into a Podman Quadlet `.kube` unit publishing HTTP `3000` and SSH `2222`).
     - `deploy/tofu/proxmox/oci/` — Experimental Proxmox VE 9.1+ native OCI-to-LXC (`proxmox_oci_image`, no Ansible/Podman; single Gitea container image).
     - *Note: Proxmox LXC and OCI deployments may be untested. LXC renders `deploy/helm/` into Podman Quadlets and may require tweaking if chart changes are not Quadlet-compatible; Proxmox VE 9.1+ native OCI-to-LXC is experimental and not guaranteed to work.*
 - **Local Compose (`compose.yml`)**:
-  - Spin up and test Gitea (`docker.gitea.com/gitea:1.23.7-rootless`) + PostgreSQL (`ghcr.io/joeckr/postgres:18`) locally on `http://localhost:3000`.
+  - Spin up and test Gitea (`dhi.io/gitea:1.27.3-debian13`) + PostgreSQL (`dhi.io/postgres:18.7-debian13`) locally on `http://localhost:3000`.
 - **Zero Secrets in Git**:
   - All sensitive values (`db-password`, `secret-key`, `internal-token`, `jwt-secret`, `oidc-client-id`, `oidc-client-secret`) are injected at runtime via `secret.existingSecret` (defaults to `gitea-secrets`, generated via [`scripts/create-secrets.sh`](scripts/create-secrets.sh) or External Secrets Operator) or OpenTofu `app_secrets`.
 - **Structured Documentation (`docs/`)**:
@@ -22,7 +22,7 @@ Source-of-truth Helm chart and multi-target deployment configuration for running
   - `mise.toml`: Tool version management (`helm`, `opentofu`, `tflint`, `terraform-docs`, `ansible-lint`, `betterleaks`, `addlicense`, `trivy`, `actionlint`, `shellcheck`, `zizmor`, `hk`, `pkl`, `tombi`, `yamllint`) and task aliases.
   - `hk.pkl`: Git hooks and checks enforcing Conventional Commits, branch protection, secret scanning (`betterleaks`), Helm linting, OpenTofu formatting/linting/docs, Ansible linting, Trivy IaC scanning, workflow linting, and security audits.
 - **GitHub Actions CI (`.github/workflows/`)**:
-  - Reusable workflows powered by [`joeckr/ci-templates`](https://github.com/joeckr/ci-templates) (`v1.25.3`): `lint.yml`, `security.yml`, `release.yml`, and `test_release.yml`.
+  - Reusable workflows powered by [`joeckr/ci-templates`](https://github.com/joeckr/ci-templates) (`v1.26.0`): `lint.yml`, `security.yml`, `release.yml`, and `test_release.yml`.
 
 ---
 
@@ -56,7 +56,7 @@ Extended guides live under [`docs/`](docs/README.md):
 │   │   └── templates/               # Deployments, Services, PVCs, ConfigMap, HTTPRoute, Ingress, Secret
 │   └── tofu/
 │       └── proxmox/
-│           ├── lxc/                 # Self-contained OCI-publishable Proxmox LXC module + bundled Ansible
+│           ├── quadlets/                 # Self-contained OCI-publishable Proxmox LXC module + bundled Ansible
 │           │   └── ansible/         # Renders Helm chart to a Podman Quadlet .kube unit
 │           └── oci/                 # Experimental Proxmox VE 9.1+ native OCI-to-LXC module
 ├── docs/
@@ -107,17 +107,17 @@ Run tasks with `mise run <task>`:
 | `helm-t` | Render Helm chart templates to `rendered.yaml` | `helm template test deploy/helm/ > rendered.yaml` |
 | `helm-i` | Install Helm chart to current Kubernetes cluster | `helm install test deploy/helm/` |
 | `helm-u` | Uninstall Helm chart release from cluster | `helm uninstall test` |
-| `tofu-init [target]` | Initialize OpenTofu for a target (default: `proxmox/lxc`) | `tofu -chdir=deploy/tofu/<target> init` |
+| `tofu-init [target]` | Initialize OpenTofu for a target (default: `proxmox/quadlets`) | `tofu -chdir=deploy/tofu/<target> init` |
 | `tofu-fmt` | Format all OpenTofu files under `deploy/tofu/` | `tofu fmt -recursive deploy/tofu` |
 | `tofu-validate [target]` | Validate OpenTofu config (target or all targets) | `tofu -chdir=deploy/tofu/<target> validate` |
-| `tofu-plan [target]` | Plan OpenTofu changes (default: `proxmox/lxc`) | `tofu -chdir=deploy/tofu/<target> plan` |
-| `tofu-apply [target]` | Apply OpenTofu config (default: `proxmox/lxc`) | `tofu -chdir=deploy/tofu/<target> apply` |
-| `tofu-destroy [target]` | Destroy OpenTofu resources (default: `proxmox/lxc`) | `tofu -chdir=deploy/tofu/<target> destroy` |
-| `tofu-test [target]` | One-command test deploy using `terraform.tfvars` & `~/.ssh/proxmox_lab` | `tofu init && tofu apply` (default: `proxmox/lxc`) |
-| `tofu-test-d [target]` | Destroy test deployment for a target | `tofu destroy` (default: `proxmox/lxc`) |
+| `tofu-plan [target]` | Plan OpenTofu changes (default: `proxmox/quadlets`) | `tofu -chdir=deploy/tofu/<target> plan` |
+| `tofu-apply [target]` | Apply OpenTofu config (default: `proxmox/quadlets`) | `tofu -chdir=deploy/tofu/<target> apply` |
+| `tofu-destroy [target]` | Destroy OpenTofu resources (default: `proxmox/quadlets`) | `tofu -chdir=deploy/tofu/<target> destroy` |
+| `tofu-test [target]` | One-command test deploy using `terraform.tfvars` & `~/.ssh/proxmox_lab` | `tofu init && tofu apply` (default: `proxmox/quadlets`) |
+| `tofu-test-d [target]` | Destroy test deployment for a target | `tofu destroy` (default: `proxmox/quadlets`) |
 | `tofu-docs [target]` | Regenerate OpenTofu README docs (target or all targets) | `terraform-docs markdown table ...` |
-| `ansible-check [target]` | Dry-run bundled Ansible playbook (default: `proxmox/lxc`) | `ansible-playbook --check --diff ...` |
-| `ansible-deploy [target]` | Deploy Quadlet units with bundled Ansible (default: `proxmox/lxc`) | `ansible-playbook ...` |
+| `ansible-check [target]` | Dry-run bundled Ansible playbook (default: `proxmox/quadlets`) | `ansible-playbook --check --diff ...` |
+| `ansible-deploy [target]` | Deploy Quadlet units with bundled Ansible (default: `proxmox/quadlets`) | `ansible-playbook ...` |
 | `trivy-config` | Scan `deploy/` for IaC misconfigurations | `trivy config --severity CRITICAL,HIGH --exit-code 1 deploy` |
 | `trivy-fs` | Scan repository filesystem for security vulnerabilities | `trivy fs .` |
 
@@ -131,7 +131,7 @@ Commits must follow the [Conventional Commits](https://www.conventionalcommits.o
 - `feat!: breaking change` -> Triggers a **major** release.
 - `chore:`, `docs:`, `ci:`, `test:`, `refactor:` -> Maintenance changes (no release bump).
 
-Upon merging to `main`, the `release.yml` workflow automatically computes the next version, updates `version` and `appVersion` in `deploy/helm/Chart.yaml`, creates a Git tag, publishes a GitHub Release, and publishes the Helm chart (`oci://ghcr.io/joeckr/charts/lab-gitea`) and OpenTofu Proxmox modules (`oci://ghcr.io/joeckr/tofu/proxmox/lxc/lab-gitea` and `oci://ghcr.io/joeckr/tofu/proxmox/oci/lab-gitea`) to GHCR.
+Upon merging to `main`, the `release.yml` workflow automatically computes the next version, updates `version` and `appVersion` in `deploy/helm/Chart.yaml`, creates a Git tag, publishes a GitHub Release, and publishes the Helm chart (`oci://ghcr.io/joeckr/charts/lab-gitea`) and OpenTofu Proxmox modules (`oci://ghcr.io/joeckr/tofu/proxmox/quadlets/lab-gitea` and `oci://ghcr.io/joeckr/tofu/proxmox/oci/lab-gitea`) to GHCR.
 
 ## License
 

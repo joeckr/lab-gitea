@@ -19,8 +19,8 @@ secretKeys:
 
 gitea:
   name: gitea
-  image: docker.gitea.com/gitea
-  tag: "1.23.7-rootless"
+  image: dhi.io/gitea
+  tag: "1.27.3-debian13"
   pullPolicy: IfNotPresent
   replicaCount: 1
 
@@ -102,22 +102,37 @@ oidc:
   restrictedGroup: ""
   skipLocal2fa: true
 
-# PostgreSQL backend using https://github.com/joeckr/oci-postgres
+# PostgreSQL backend using oci://ghcr.io/joeckr/charts/postgres (DHI PostgreSQL)
 postgres:
   enabled: true
-  name: gitea-postgres
-  image: ghcr.io/joeckr/postgres
-  tag: "18"
-  pullPolicy: IfNotPresent
-  port: 5432
-  db: gitea
-  user: gitea
-
-  storage:
+  fullnameOverride: gitea-postgres
+  # Set to "<fullnameOverride>-pod" when running under podman play kube / Quadlet
+  hostOverride: ""
+  # Use StatefulSet on Kubernetes; override to Deployment for podman play kube / Quadlet
+  workloadType: StatefulSet
+  image:
+    repository: dhi.io/postgres
+    tag: "18.7-debian13"
+    pullPolicy: IfNotPresent
+  auth:
+    database: gitea
+    username: gitea
+    # References the shared Gitea Secret by default; keep aligned with secret.existingSecret
+    existingSecret: "gitea-secrets"
+    secretKeys:
+      passwordKey: "db-password"  # betterleaks:allow
+  secret:
+    create: false
+  service:
+    type: ClusterIP
+    port: 5432
+  persistence:
+    enabled: true
+    mountPath: /var/lib/postgresql
     size: 30Gi
-    accessMode: ReadWriteOnce
+    accessModes:
+      - ReadWriteOnce
     storageClass: "longhorn"
-
   resources:
     requests:
       cpu: 100m
@@ -125,22 +140,6 @@ postgres:
     limits:
       cpu: 500m
       memory: 512Mi
-
-  # oci-postgres runs rootless with PGDATA=/tmp/data and group 0 write permissions
-  podSecurityContext:
-    runAsNonRoot: true
-    fsGroup: 1031
-    fsGroupChangePolicy: OnRootMismatch
-    seccompProfile:
-      type: RuntimeDefault
-
-  securityContext:
-    allowPrivilegeEscalation: false
-    readOnlyRootFilesystem: false
-    capabilities:
-      drop:
-        - ALL
-
   tolerations:
     - key: "node-role.kubernetes.io/control-plane"
       operator: "Exists"

@@ -8,20 +8,20 @@
 
 Under the Kubernetes **Pod Security Admission (PSA)** `restricted` profile and modern hardened container runtimes:
 
-- **Must Run As Non-Root**: Both Deployments set `securityContext.runAsNonRoot: true` — Gitea runs as UID/GID `1000:1000` (`-rootless` image) and [`joeckr/oci-postgres`](https://github.com/joeckr/oci-postgres) runs with an arbitrary non-root UID and group 0 (`PGDATA=/tmp/data`).
+- **Must Run As Non-Root**: Both workloads set `securityContext.runAsNonRoot: true` — Gitea runs as UID/GID `1000:1000` (`-rootless` image) and DHI PostgreSQL (`oci://ghcr.io/joeckr/charts/postgres`) runs as UID/GID `70:70` (`postgres`) with `readOnlyRootFilesystem: true`.
 - **Drop All Capabilities**: Every init container (`wait-for-postgres`, `configure-gitea`) and application container (`gitea`, `postgres`) explicitly drops all Linux capabilities (`capabilities.drop: ["ALL"]`).
 - **Disallow Privilege Escalation**: All containers enforce `allowPrivilegeEscalation: false`.
 - **RuntimeDefault Seccomp**: Both Deployments enforce `seccompProfile: { type: RuntimeDefault }`.
 - **Credential Protection**: Both Deployments set `automountServiceAccountToken: false` and inject secrets strictly via `secretKeyRef` from an install-time or ESO-managed Kubernetes `Secret` (`gitea-secrets`).
-- **Storage Permissions**: Longhorn `ReadWriteOnce` PVCs use `fsGroup` (`1000` for Gitea, `1031` for PostgreSQL) with `fsGroupChangePolicy: OnRootMismatch` and `strategy.type: Recreate` to prevent RWO Multi-Attach deadlocks.
+- **Storage Permissions**: Longhorn `ReadWriteOnce` PVCs use `fsGroup` (`1000` for Gitea, `70` for DHI PostgreSQL) with `fsGroupChangePolicy: OnRootMismatch`.
 - **Unprivileged Ports**: Gitea HTTP listens on `3000`, optional built-in Go SSH listens on `2222`, and PostgreSQL listens on `5432`.
-- **Root Filesystem Exception (`KSV-0014`)**: Gitea rootless containers and `joeckr/oci-postgres` require writable runtime paths (e.g. `/tmp`) alongside mounted data/config volumes. This exception is explicitly scoped in [`.trivyignore.yaml`](../.trivyignore.yaml) to `templates/deployment.yaml` and `templates/postgres-deployment.yaml`.
+- **Root Filesystem Exception (`KSV-0014`)**: Gitea rootless containers require writable runtime paths (e.g. `/tmp`) alongside mounted data/config volumes. This exception is explicitly scoped in [`.trivyignore.yaml`](../.trivyignore.yaml) to `templates/deployment.yaml` (DHI PostgreSQL runs with `readOnlyRootFilesystem: true`).
 
 ### PSS `restricted` Compliance Matrix
 
 | Security Dimension | `restricted` PSS Requirement | Implementation in `lab-gitea` |
 |---|---|---|
-| **Workload Execution** | `runAsNonRoot: true` | Gitea (`1000:1000` rootless), `joeckr/oci-postgres` (arbitrary non-root UID, GID 0) |
+| **Workload Execution** | `runAsNonRoot: true` | Gitea (`1000:1000` rootless), DHI PostgreSQL (`70:70` rootless, `readOnlyRootFilesystem: true`) |
 | **Capabilities** | `capabilities.drop: ["ALL"]` | Applied to all init and application containers in `deploy/helm/` |
 | **Privilege Escalation** | `allowPrivilegeEscalation: false` | Applied to all init and application containers |
 | **Seccomp Profile** | `RuntimeDefault` | Set in `podSecurityContext` on both Deployments |
@@ -34,7 +34,7 @@ Under the Kubernetes **Pod Security Admission (PSA)** `restricted` profile and m
 
 ## Proxmox LXC Security Defaults
 
-The OpenTofu configurations in [`deploy/tofu/proxmox/lxc/`](../deploy/tofu/proxmox/lxc/) and [`deploy/tofu/proxmox/oci/`](../deploy/tofu/proxmox/oci/) follow least-privilege defaults:
+The OpenTofu configurations in [`deploy/tofu/proxmox/quadlets/`](../deploy/tofu/proxmox/quadlets/) and [`deploy/tofu/proxmox/oci/`](../deploy/tofu/proxmox/oci/) follow least-privilege defaults:
 
 - **Unprivileged Containers**: `unprivileged = true` by default so container UIDs are mapped to unprivileged host UIDs.
 - **No Committed Credentials**: Authentication uses `PROXMOX_VE_API_TOKEN` or Flux `varsFrom` secrets rather than storing secrets in `*.tfvars` files (which are gitignored).

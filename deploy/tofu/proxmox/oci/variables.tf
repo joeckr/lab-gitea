@@ -60,7 +60,7 @@ variable "start_on_boot" {
 variable "oci_image_reference" {
   description = "Fully qualified OCI container image reference to pull on Proxmox VE 9.1+"
   type        = string
-  default     = "docker.gitea.com/gitea:1.23.7-rootless"
+  default     = "dhi.io/gitea:1.27.3-debian13"
 }
 
 variable "oci_image_file_name" {

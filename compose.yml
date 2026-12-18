@@ -1,16 +1,16 @@
 services:
   postgres:
     container_name: gitea-postgres
-    image: ghcr.io/joeckr/postgres:18
+    image: dhi.io/postgres:18.7-debian13
     restart: unless-stopped
     environment:
       POSTGRES_DB: gitea
       POSTGRES_USER: gitea
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-localdevpostgres}"
     volumes:
-      - postgres-data:/tmp
+      - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gitea -d gitea"]
+      test: ["CMD", "pg_isready", "-U", "gitea", "-d", "gitea"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -18,7 +18,7 @@ services:
 
   gitea:
     container_name: gitea
-    image: docker.gitea.com/gitea:1.23.7-rootless
+    image: dhi.io/gitea:1.27.3-debian13
     restart: unless-stopped
     depends_on:
       postgres:
@@ -41,7 +41,7 @@ services:
       - gitea-data:/var/lib/gitea
       - gitea-config:/etc/gitea
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/healthz || exit 1"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/healthz"]
       interval: 15s
       timeout: 5s
       retries: 5

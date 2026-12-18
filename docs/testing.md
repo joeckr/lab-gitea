@@ -14,7 +14,7 @@
 
 ## Tier 1: Local Container Validation (`compose.yml`)
 
-The [`compose.yml`](../compose.yml) stack runs Gitea (`1.23.7-rootless`) alongside `ghcr.io/joeckr/postgres:18` locally using Podman Compose:
+The [`compose.yml`](../compose.yml) stack runs Gitea (`1.27.3-debian13`) alongside `dhi.io/postgres:18.7-debian13` locally using Podman Compose:
 
 ```sh
 # Start Gitea + PostgreSQL in detached mode
@@ -97,7 +97,7 @@ helm uninstall gitea --namespace gitea
 
 ---
 
-## OpenTofu & Ansible Validation (`deploy/tofu/proxmox/lxc/` & `proxmox/oci/`)
+## OpenTofu & Ansible Validation (`deploy/tofu/proxmox/quadlets/` & `proxmox/oci/`)
 
 Before applying infrastructure changes to Proxmox VE, validate formatting, syntax, linting, documentation, and execution plans:
 

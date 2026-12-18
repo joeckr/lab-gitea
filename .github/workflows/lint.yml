@@ -14,33 +14,33 @@ jobs:
   actionlint:
     permissions:
       contents: read
-    uses: joeckr/ci-templates/.github/workflows/actionlint.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
-  ansible-lint-proxmox-lxc:
+    uses: joeckr/ci-templates/.github/workflows/actionlint.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
+  ansible-lint-proxmox-quadlets:
     permissions:
       contents: read
-    uses: joeckr/ci-templates/.github/workflows/ansible-lint.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/ansible-lint.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
     with:
-      working-directory: 'deploy/tofu/proxmox/lxc/ansible'
+      working-directory: 'deploy/tofu/proxmox/quadlets/ansible'
       playbooks: 'playbook.yml'
       inventory: 'inventory.example.yml'
   commitlint:
     permissions:
       contents: read
       pull-requests: read  # required to fetch PR metadata
-    uses: joeckr/ci-templates/.github/workflows/commitlint.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/commitlint.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
   opentofu-docs:
     permissions:
       contents: read
-    uses: joeckr/ci-templates/.github/workflows/opentofu-docs.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/opentofu-docs.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
     with:
-      working-dir: 'deploy/tofu/proxmox/lxc,deploy/tofu/proxmox/oci'
+      working-dir: 'deploy/tofu/proxmox/quadlets,deploy/tofu/proxmox/oci'
   opentofu-lint:
     permissions:
       contents: read
-    uses: joeckr/ci-templates/.github/workflows/opentofu-lint.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/opentofu-lint.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
     with:
       working-directory: 'deploy/tofu'
   shellcheck:
     permissions:
       contents: read
-    uses: joeckr/ci-templates/.github/workflows/shellcheck.yml@3ae6caae7baab5199275b3563308009a6ef01e3e  # v1.25.3
+    uses: joeckr/ci-templates/.github/workflows/shellcheck.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0

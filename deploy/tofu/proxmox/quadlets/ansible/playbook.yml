@@ -35,6 +35,16 @@
       delegate_to: localhost
       become: false
       block:
+        - name: Build Helm chart dependencies for local chart path
+          ansible.builtin.command:
+            argv:
+              - helm
+              - dependency
+              - build
+              - "{{ helm_chart_ref }}"
+          changed_when: false
+          when: not (helm_chart_ref is regex('^(oci|https?)://'))
+
         - name: Create temporary Helm values file for secrets
           ansible.builtin.tempfile:
             state: file
@@ -57,7 +67,9 @@
                 [
                   'helm', 'template', service_name, helm_chart_ref,
                   '--set', 'ingress.enabled=false',
-                  '--set', 'gateway.enabled=false'
+                  '--set', 'gateway.enabled=false',
+                  '--set', 'postgres.workloadType=Deployment',
+                  '--set', 'postgres.hostOverride=gitea-postgres-pod'
                 ] + (
                   ['--version', helm_chart_version]
                   if (helm_chart_version is defined and (helm_chart_version | string | length) > 0)

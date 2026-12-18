@@ -4,8 +4,8 @@
 
 ## Architecture
 
-- **Gitea**: Official rootless container image (`docker.gitea.com/gitea:1.23.7-rootless`, UID/GID `1000:1000`) listening on unprivileged HTTP port `3000` (and optional built-in Go SSH server on port `2222`).
-- **PostgreSQL**: Hardened rootless PostgreSQL from [`joeckr/oci-postgres`](https://github.com/joeckr/oci-postgres) (`ghcr.io/joeckr/postgres:18`, `PGDATA=/tmp/data`), or an external PostgreSQL instance when `postgres.enabled=false`.
+- **Gitea**: Official rootless container image (`dhi.io/gitea:1.27.3-debian13`, UID/GID `1000:1000`) listening on unprivileged HTTP port `3000` (and optional built-in Go SSH server on port `2222`).
+- **PostgreSQL**: Docker Hardened Image (DHI) PostgreSQL (`dhi.io/postgres:18.7-debian13`, UID/GID `70:70`, `readOnlyRootFilesystem: true`) deployed via the `oci://ghcr.io/joeckr/charts/postgres` (`0.1.0`) subchart, or an external PostgreSQL instance when `postgres.enabled=false`.
 - **Storage**: Longhorn `ReadWriteOnce` PersistentVolumeClaims (`storageClassName: longhorn`, `30Gi` each by default) with `Recreate` deployment strategies to avoid RWO Multi-Attach deadlocks during rollouts.
 - **Security**: Compliant with Kubernetes **Pod Security Standards (`restricted`)** — `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false`, and Talos control-plane/master tolerations.
 - **Routing**: Kubernetes Gateway API `HTTPRoute` (`gateway.networking.k8s.io/v1`) attached to a Traefik `Gateway` (`traefik-gateway` in namespace `gateway`) behind a Cloudflare Tunnel (`lab-cloudflare-tunnel`), serving `https://gitea.joeckr.dev/` (optional standard `Ingress` fallback disabled by default).
@@ -18,7 +18,7 @@
 |---|---|---|
 | **Podman / Docker Compose** | [`compose.yml`](../compose.yml) | Local workstation / container runtime (`http://localhost:3000`) |
 | **Helm Chart** | [`deploy/helm/`](../deploy/helm/) | Talos Linux / Kubernetes clusters (and OCI chart source for Quadlet `.kube`) |
-| **OpenTofu + Ansible (Proxmox LXC)** | [`deploy/tofu/proxmox/lxc/`](../deploy/tofu/proxmox/lxc/) | Self-contained, OCI-publishable Proxmox LXC module with bundled Ansible (`ansible/`) |
+| **OpenTofu + Ansible (Proxmox LXC)** | [`deploy/tofu/proxmox/quadlets/`](../deploy/tofu/proxmox/quadlets/) | Self-contained, OCI-publishable Proxmox LXC module with bundled Ansible (`ansible/`) |
 | **OpenTofu (Proxmox Native OCI)** | [`deploy/tofu/proxmox/oci/`](../deploy/tofu/proxmox/oci/) | Experimental Proxmox VE 9.1+ native OCI-to-LXC (no Ansible/Podman; single Gitea container image) |
 
 ---
@@ -106,7 +106,7 @@ helm upgrade --install gitea ./deploy/helm \
 | `secret.existingSecret` | Existing Kubernetes Secret name referenced by pods (defaults to `<gitea.name>-secrets`, i.e. `gitea-secrets`) | `""` |
 | `secret.data` | Key/value map rendered into `Secret.stringData` when `secret.create` is `true` and `secret.existingSecret` is empty | `{}` |
 | `secretKeys.*` | Key names expected inside the Gitea Secret | `db-password`, `secret-key`, `internal-token`, `jwt-secret`, `oidc-client-id`, `oidc-client-secret` |
-| `gitea.image` / `tag` | Gitea rootless container image | `docker.gitea.com/gitea:1.23.7-rootless` |
+| `gitea.image` / `tag` | Gitea rootless container image | `dhi.io/gitea:1.27.3-debian13` |
 | `gitea.domain` | Public domain name | `gitea.joeckr.dev` |
 | `gitea.rootUrl` | External base URL | `https://gitea.joeckr.dev/` |
 | `gitea.httpPort` | Unprivileged HTTP listen port | `3000` |
@@ -119,10 +119,11 @@ helm upgrade --install gitea ./deploy/helm \
 | `oidc.scopes` | Space-separated OIDC scopes | `openid email profile` |
 | `oidc.groupClaimName` | Optional OIDC claim for group mapping | `""` |
 | `oidc.adminGroup` | Optional OIDC group granted Gitea admin | `""` |
-| `postgres.enabled` | Deploy `joeckr/oci-postgres` alongside Gitea | `true` |
-| `postgres.image` / `tag` | Hardened rootless PostgreSQL image | `ghcr.io/joeckr/postgres:18` |
-| `postgres.storage.storageClass` | PVC StorageClass for PostgreSQL | `longhorn` |
-| `postgres.storage.size` | PVC size for PostgreSQL | `30Gi` |
+| `postgres.enabled` | Deploy the `oci://ghcr.io/joeckr/charts/postgres` subchart alongside Gitea | `true` |
+| `postgres.workloadType` | Workload controller for PostgreSQL (`StatefulSet` for K8s, `Deployment` for Quadlet) | `StatefulSet` |
+| `postgres.image.repository` / `tag` | DHI PostgreSQL image | `dhi.io/postgres:18.7-debian13` |
+| `postgres.persistence.storageClass` | PVC StorageClass for PostgreSQL | `longhorn` |
+| `postgres.persistence.size` | PVC size for PostgreSQL | `30Gi` |
 | `externalPostgres.*` | External PostgreSQL host/port/db/user/sslMode when `postgres.enabled=false` | `sslMode: require` |
 | `gateway.enabled` | Create Gateway API `HTTPRoute` | `true` |
 | `gateway.parentRefs` | Target Traefik `Gateway` reference(s) | `gateway/traefik-gateway` (`web`) |
@@ -137,16 +138,16 @@ For full cluster validation steps, see [Testing & Validation](testing.md).
 
 > [!WARNING]
 > **Proxmox LXC & OCI Deployments May Be Untested:**
-> - **Proxmox LXC (`deploy/tofu/proxmox/lxc/`)** renders `deploy/helm/` into a Podman Quadlet `.kube` unit inside an LXC. If changes are made to the Helm chart or if the chart is not designed specifically for Podman Quadlets, it may not work out of the box and may require some tweaking or corrections.
+> - **Proxmox LXC (`deploy/tofu/proxmox/quadlets/`)** renders `deploy/helm/` into a Podman Quadlet `.kube` unit inside an LXC. If changes are made to the Helm chart or if the chart is not designed specifically for Podman Quadlets, it may not work out of the box and may require some tweaking or corrections.
 > - **Proxmox Native OCI (`deploy/tofu/proxmox/oci/`)** relies on native OCI-to-LXC support newly released in Proxmox VE 9.1+. It is experimental, may be untested, and is not guaranteed to work — it is included for experimentation.
 
-Rather than maintaining a duplicate container definition, [`deploy/tofu/proxmox/lxc/ansible/playbook.yml`](../deploy/tofu/proxmox/lxc/ansible/playbook.yml) is bundled inside the OpenTofu module so the module can be published as a self-contained OCI artifact to GHCR (`oci://ghcr.io/joeckr/tofu/proxmox/lxc/lab-gitea`). It renders `helm_chart_ref` (either `oci://ghcr.io/joeckr/charts/lab-gitea` or `../../../helm` locally) on the control node (with `ingress.enabled=false` and `gateway.enabled=false`) and deploys it as a native **Podman Quadlet `.kube` unit** (`/etc/containers/systemd/gitea.kube` + `0600` `/etc/containers/systemd/gitea.yaml`) publishing HTTP (`3000:3000`) and SSH (`2222:2222`) by default.
+Rather than maintaining a duplicate container definition, [`deploy/tofu/proxmox/quadlets/ansible/playbook.yml`](../deploy/tofu/proxmox/quadlets/ansible/playbook.yml) is bundled inside the OpenTofu module so the module can be published as a self-contained OCI artifact to GHCR (`oci://ghcr.io/joeckr/tofu/proxmox/quadlets/lab-gitea`). It renders `helm_chart_ref` (either `oci://ghcr.io/joeckr/charts/lab-gitea` or `../../../helm` locally) on the control node (with `ingress.enabled=false` and `gateway.enabled=false`) and deploys it as a native **Podman Quadlet `.kube` unit** (`/etc/containers/systemd/gitea.kube` + `0600` `/etc/containers/systemd/gitea.yaml`) publishing HTTP (`3000:3000`) and SSH (`2222:2222`) by default.
 
-[`deploy/tofu/proxmox/lxc/`](../deploy/tofu/proxmox/lxc/) provisions the unprivileged Proxmox LXC (`2` vCPU, `2048 MiB` RAM, `1024 MiB` swap, `20 GiB` disk by default) and invokes the Ansible playbook automatically via the `ansible/ansible` provider:
+[`deploy/tofu/proxmox/quadlets/`](../deploy/tofu/proxmox/quadlets/) provisions the unprivileged Proxmox LXC (`2` vCPU, `2048 MiB` RAM, `1024 MiB` swap, `20 GiB` disk by default) and invokes the Ansible playbook automatically via the `ansible/ansible` provider:
 
 ```sh
 # 1. Copy example variables and customize
-cp deploy/tofu/proxmox/lxc/terraform.tfvars.example deploy/tofu/proxmox/lxc/terraform.tfvars
+cp deploy/tofu/proxmox/quadlets/terraform.tfvars.example deploy/tofu/proxmox/quadlets/terraform.tfvars
 
 # 2. Export Proxmox API credentials
 export PROXMOX_VE_API_TOKEN="user@pam!token-id=token-secret"
@@ -164,7 +165,7 @@ mise run tofu-destroy
 You can also run the bundled Ansible playbook standalone against any existing Linux host or LXC:
 
 ```sh
-cp deploy/tofu/proxmox/lxc/ansible/inventory.example.yml deploy/tofu/proxmox/lxc/ansible/inventory.yml
+cp deploy/tofu/proxmox/quadlets/ansible/inventory.example.yml deploy/tofu/proxmox/quadlets/ansible/inventory.yml
 mise run ansible-check
 mise run ansible-deploy
 ```
