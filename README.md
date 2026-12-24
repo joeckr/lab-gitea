@@ -19,10 +19,10 @@ Source-of-truth Helm chart and multi-target deployment configuration for running
 - **Structured Documentation (`docs/`)**:
   - Dedicated guides for deployment methods, GitOps (Flux CD + `tofu-controller` + ESO), security standards, and testing workflows.
 - **Environment & Tooling (`mise` & `hk`)**:
-  - `mise.toml`: Tool version management (`helm`, `opentofu`, `tflint`, `terraform-docs`, `ansible-lint`, `betterleaks`, `addlicense`, `trivy`, `actionlint`, `shellcheck`, `zizmor`, `hk`, `pkl`, `tombi`, `yamllint`) and task aliases.
+  - `mise.toml`: Tool version management (`helm`, `opentofu`, `tflint`, `terraform-docs`, `ansible-lint`, `betterleaks`, `addlicense`, `trivy`, `arbitre`, `shellcheck`, `zizmor`, `hk`, `pkl`, `tombi`, `yamllint`) and task aliases.
   - `hk.pkl`: Git hooks and checks enforcing Conventional Commits, branch protection, secret scanning (`betterleaks`), Helm linting, OpenTofu formatting/linting/docs, Ansible linting, Trivy IaC scanning, workflow linting, and security audits.
 - **GitHub Actions CI (`.github/workflows/`)**:
-  - Reusable workflows powered by [`joeckr/ci-templates`](https://github.com/joeckr/ci-templates) (`v1.26.0`): `lint.yml`, `security.yml`, `release.yml`, and `test_release.yml`.
+  - Reusable workflows powered by [`joeckr/ci-templates`](https://github.com/joeckr/ci-templates) (`v1.28.0`): `lint.yml`, `security.yml`, `release.yml`, and `test_release.yml`.
 
 ---
 
@@ -42,7 +42,6 @@ Extended guides live under [`docs/`](docs/README.md):
 ```text
 .
 ├── .github/
-│   ├── dependabot.yml
 │   └── workflows/
 │       ├── lint.yml                 # Lints workflows, Ansible, commits, OpenTofu, and shell scripts
 │       ├── security.yml             # Secret scanning (betterleaks), Trivy config, and zizmor audits

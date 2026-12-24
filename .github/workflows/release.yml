@@ -5,11 +5,15 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-caller-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     permissions:
       contents: write
-    uses: joeckr/ci-templates/.github/workflows/semantic.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
+    uses: joeckr/ci-templates/.github/workflows/semantic.yml@23487c7170e8c3b957e44f3e7f157bac042f78fb  # v1.28.0
     with:
       chart-path: 'deploy/helm'
 
@@ -19,7 +23,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: joeckr/ci-templates/.github/workflows/push-helm-ghcr.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
+    uses: joeckr/ci-templates/.github/workflows/push-helm-ghcr.yml@23487c7170e8c3b957e44f3e7f157bac042f78fb  # v1.28.0
     with:
       charts-dir: 'deploy/helm'
 
@@ -29,7 +33,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: joeckr/ci-templates/.github/workflows/push-tofu-ghcr.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
+    uses: joeckr/ci-templates/.github/workflows/push-tofu-ghcr.yml@23487c7170e8c3b957e44f3e7f157bac042f78fb  # v1.28.0
     with:
       platform: 'proxmox'
       subpath: 'quadlets'
@@ -44,7 +48,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: joeckr/ci-templates/.github/workflows/push-tofu-ghcr.yml@b55523e643c35fb492416f3008dc4a56d4d5dd64  # v1.26.0
+    uses: joeckr/ci-templates/.github/workflows/push-tofu-ghcr.yml@23487c7170e8c3b957e44f3e7f157bac042f78fb  # v1.28.0
     with:
       platform: 'proxmox'
       subpath: 'oci'
